@@ -73,6 +73,18 @@ Le bot n'envoie qu'un signal à la fois par marché, puis attend 2 h après sa c
 
 Le rapport complet reste envoyé une fois par heure, et à chaque lancement manuel.
 
+### Taille de position (Deriv MT5)
+Chaque signal donne le lot conseillé, le gain au TP et la perte au SL en dollars. Contrats utilisés : or 1 lot = 100 onces (0.01 lot = 1 $ par mouvement de 1 $), EUR/USD 1 lot = 100 000 € (0.01 lot = 0,10 $ par pip).
+
+Le lot est le plus petit des deux : celui qui limite la perte au SL à `RISK_PCT` % du capital, et celui qui vise `TARGET_USD` au TP1. Il ne descend jamais sous 0.01. Si même 0.01 lot dépasse la perte maximale, le signal est marqué « trop risqué pour ton compte ». Sous 0.02 lot, impossible de fermer 50 % : le signal indique alors de fermer toute la position au TP.
+
+Réglages par défaut, modifiables dans **Settings → Secrets and variables → Actions → Variables** :
+| Variable | Défaut | Rôle |
+|---|---|---|
+| `CAPITAL_USD` | 20 | capital du compte de trading |
+| `RISK_PCT` | 5 | perte maximale par trade, en % du capital |
+| `TARGET_USD` | 7 | gain visé par signal |
+
 ## Limites
 - Les signaux sont indicatifs : vérifie toujours le prix sur ta plateforme avant d'entrer et ne risque pas plus de 1 % du capital par trade.
 - GitHub peut retarder les exécutions programmées de plusieurs minutes : un signal peut arriver avec un peu de retard.

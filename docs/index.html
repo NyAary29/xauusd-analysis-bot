@@ -95,7 +95,7 @@ footer{margin-top:22px}
     <div class="grid cols-2" id="sig-open"></div>
     <details style="margin-top:12px" id="sig-history-wrap"><summary>Historique des signaux</summary>
       <div class="tablewrap" style="margin-top:8px"><table class="small">
-        <thead><tr><th>Émis (Madagascar)</th><th>Marché</th><th>Sens</th><th>Entrée</th><th>SL</th><th>TP1</th><th>TP2</th><th>Statut</th><th>Résultat</th></tr></thead>
+        <thead><tr><th>Émis (Madagascar)</th><th>Marché</th><th>Sens</th><th>Entrée</th><th>SL</th><th>TP1</th><th>TP2</th><th>Lot</th><th>Statut</th><th>Résultat</th></tr></thead>
         <tbody id="sig-history"></tbody>
       </table></div>
     </details>
@@ -181,6 +181,7 @@ function gauge(score) {
 let report = null, history = [], signals = {signals: [], stats: {}}, selected = null, chart = null;
 const OPEN = ['actif', 'tp1'];
 const px = (v, d) => v == null ? '—' : Number(v).toFixed(d);
+const usd = (v, signed) => v == null ? '—' : (signed && v > 0 ? '+' : '') + Number(v).toFixed(2) + ' $';
 const fmtR = r => r == null ? '—' : (r > 0 ? '+' : '') + r + ' R';
 
 function renderSignals() {
@@ -189,7 +190,8 @@ function renderSignals() {
     <div><span class="muted small">Signaux émis</span><strong>${st.total ?? 0}</strong></div>
     <div><span class="muted small">En cours</span><strong>${st.open ?? 0}</strong></div>
     <div><span class="muted small">Taux de réussite</span><strong>${st.win_rate == null ? '—' : st.win_rate + ' %'}</strong></div>
-    <div><span class="muted small">Total</span><strong class="${(st.total_r || 0) >= 0 ? 'bull' : 'bear'}">${fmtR(st.total_r ?? 0)}</strong></div>`;
+    <div><span class="muted small">Total</span><strong class="${(st.total_r || 0) >= 0 ? 'bull' : 'bear'}">${fmtR(st.total_r ?? 0)}</strong></div>
+    <div><span class="muted small">Total en $</span><strong class="${(st.total_usd || 0) >= 0 ? 'bull' : 'bear'}">${usd(st.total_usd ?? 0, true)}</strong></div>`;
   const open = list.filter(s => OPEN.includes(s.status));
   $('sig-open').innerHTML = open.length ? open.map(s => `
     <div class="card sigcard signal-live">
@@ -203,6 +205,13 @@ function renderSignals() {
         <div><dt>TP1 (${s.rr1} R)</dt><dd class="bull">${px(s.tp1, s.decimals)}</dd></div>
         <div><dt>TP2 (${s.rr2} R)</dt><dd class="bull">${px(s.tp2, s.decimals)}</dd></div>
       </dl>
+      ${s.money ? `<dl>
+        <div><dt>Lot (MT5)</dt><dd>${Number(s.money.lot).toFixed(2)}</dd></div>
+        <div><dt>Perte au SL</dt><dd class="bear">-${usd(s.money.loss_sl)}</dd></div>
+        <div><dt>Gain au TP1</dt><dd class="bull">+${usd(s.money.gain_tp1)}</dd></div>
+        <div><dt>Risque du capital</dt><dd class="${s.money.too_risky ? 'bear' : ''}">${s.money.risk_pct} %</dd></div>
+      </dl>
+      ${s.money.too_risky ? `<p class="bear small" style="margin:10px 0 0">⛔ Trop risqué pour un capital de ${s.money.capital} $ : il vaut mieux passer ce signal.</p>` : ''}` : ''}
       <p class="small muted" style="margin:10px 0 0">Confirmation : ${esc(s.confirmation)}</p>
     </div>`).join('')
     : '<p class="muted" style="margin:0">Aucun signal en cours. Le bot vérifie les marchés toutes les 15 minutes et t\'alerte sur Telegram dès qu\'une opportunité se confirme.</p>';
@@ -210,9 +219,10 @@ function renderSignals() {
     <td>${esc(fmtTime(s.created_at))}</td><td>${esc(s.market)}</td>
     <td class="${s.direction > 0 ? 'bull' : 'bear'}">${esc(s.side)}</td>
     <td>${px(s.entry, s.decimals)}</td><td>${px(s.sl, s.decimals)}</td><td>${px(s.tp1, s.decimals)}</td><td>${px(s.tp2, s.decimals)}</td>
+    <td>${s.money ? Number(s.money.lot).toFixed(2) : '—'}</td>
     <td>${esc(s.status_label)}</td>
-    <td class="${s.result_r > 0 ? 'bull' : s.result_r < 0 ? 'bear' : ''}">${fmtR(s.result_r)}</td></tr>`).join('')
-    || '<tr><td colspan="9" class="muted">Aucun signal pour le moment.</td></tr>';
+    <td class="${s.result_r > 0 ? 'bull' : s.result_r < 0 ? 'bear' : ''}">${fmtR(s.result_r)}${s.result_usd != null ? ' · ' + usd(s.result_usd, true) : ''}</td></tr>`).join('')
+    || '<tr><td colspan="10" class="muted">Aucun signal pour le moment.</td></tr>';
 }
 
 function renderOverview() {
@@ -222,7 +232,7 @@ function renderOverview() {
     return `<button class="card market" data-key="${esc(m.key)}" aria-pressed="${m.key === selected}">
       <div class="row"><strong>${esc(m.emoji)} ${esc(m.key)}</strong><span class="muted small">${esc(m.label)}${m.market_open ? '' : ' · 🔒 fermé'}</span></div>
       <div class="row" style="margin-top:6px"><span class="price">${esc(m.price)}</span>
-        <span class="badge ${dirClass(m.score)}">${arrow(m.score)} ${esc(m.bias)}</span></div>
+        <span class="badge ${dirClass(m.direction * 100)}">${arrow(m.direction * 100)} ${esc(m.bias)}</span></div>
       ${gauge(m.score)}
       <div class="row small muted"><span>Score ${m.score > 0 ? '+' : ''}${m.score}/100</span><span>${m.aligned}/${m.total_tf} UT alignées</span></div>
       ${m.signal_status ? `<div class="small muted" style="margin-top:8px">🔔 ${esc(m.signal_status)}</div>` : ''}

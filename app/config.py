@@ -1,4 +1,5 @@
 """Paramètres des marchés et des unités de temps analysés."""
+import os
 
 # Marchés analysés. `symbols` et `names` servent à retrouver le bon instrument
 # dans la liste `active_symbols` de Deriv (sans prendre « Gold Basket », etc.).
@@ -9,6 +10,7 @@ MARKETS = {
         "symbols": ["frxXAUUSD", "XAUUSD"],
         "names": ["gold/usd", "goldusd"],
         "pip": 0.1,
+        "contract": 100,       # Deriv MT5 : 1 lot = 100 onces, 0.01 lot = 1 $ par mouvement de 1 $
     },
     "EURUSD": {
         "label": "EUR/USD",
@@ -16,7 +18,26 @@ MARKETS = {
         "symbols": ["frxEURUSD", "EURUSD"],
         "names": ["eur/usd", "eurusd"],
         "pip": 0.0001,
+        "contract": 100000,    # Deriv MT5 : 1 lot = 100 000 €, 0.01 lot = 0,10 $ par pip
     },
+}
+
+# Gestion du compte (Deriv MT5). Modifiable sans toucher au code avec les
+# variables de dépôt GitHub CAPITAL_USD, RISK_PCT et TARGET_USD.
+def _env_float(name, default):
+    try:
+        return float(os.getenv(name, "") or default)
+    except ValueError:
+        return default
+
+
+MONEY = {
+    "capital": _env_float("CAPITAL_USD", 20),   # capital du compte de trading, en $
+    "risk_pct": _env_float("RISK_PCT", 5),      # perte maximale souhaitée par trade, en % du capital
+    "target": _env_float("TARGET_USD", 7),      # gain visé par signal, en $
+    "min_lot": 0.01,
+    "lot_step": 0.01,
+    "max_lot": 100.0,
 }
 
 # Unités de temps, de la plus haute à la plus basse : (secondes, bougies demandées).

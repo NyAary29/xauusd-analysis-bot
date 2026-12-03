@@ -10,7 +10,10 @@ Le résultat est suivi sur les bougies M5 : SL touché, ou TP1 atteint (le stop
 passe alors au prix d'entrée), puis TP2 ou retour à l'entrée.
 Gain mesuré : 50 % de la position fermée au TP1, le reste au TP2 ou à l'entrée.
 """
+import math
 from datetime import datetime, timezone
+
+from .config import MARKETS, MONEY
 
 MIN_RR = 1.2               # rendement minimal vers le TP1, en R
 VALIDITY_MIN = 30          # durée pendant laquelle l'entrée au prix indiqué reste pertinente
@@ -22,11 +25,43 @@ OPEN_STATES = ("actif", "tp1")
 LABELS = {
     "actif": "En cours",
     "tp1": "TP1 atteint · stop à l'entrée",
+    "tp1_full": "TP1 atteint · position fermée",
     "tp2": "TP2 atteint",
     "be": "TP1 puis retour à l'entrée",
     "sl": "Stop loss touché",
     "timeout": "Clôturé après 72 h",
 }
+
+
+def size_position(key, entry, sl, tp1, tp2, money=MONEY):
+    """Lot conseillé et montants en $ (cotation en USD : gain = lot × contrat × écart).
+
+    Le lot est le plus petit entre celui qui respecte la perte maximale et celui
+    qui vise le gain cible au TP1, sans descendre sous le lot minimum."""
+    contract = MARKETS[key]["contract"]
+    step, min_lot = money["lot_step"], money["min_lot"]
+    sl_dist, tp1_dist, tp2_dist = abs(entry - sl), abs(tp1 - entry), abs(tp2 - entry)
+    max_loss = money["capital"] * money["risk_pct"] / 100
+
+    floor_lot = lambda x: math.floor(x / step + 1e-9) * step
+    lot_risk = floor_lot(max_loss / (contract * sl_dist)) if sl_dist else min_lot
+    lot_target = floor_lot(money["target"] / (contract * tp1_dist)) if tp1_dist else min_lot
+    lot = round(min(money["max_lot"], max(min_lot, min(lot_risk, lot_target))), 2)
+
+    loss = lot * contract * sl_dist
+    return {
+        "lot": lot,
+        "gain_tp1": round(lot * contract * tp1_dist, 2),
+        "gain_tp2": round(lot * contract * tp2_dist, 2),
+        "loss_sl": round(loss, 2),
+        "risk_pct": round(100 * loss / money["capital"], 1) if money["capital"] else None,
+        "max_loss": round(max_loss, 2),
+        "capital": money["capital"],
+        "target": money["target"],
+        "too_risky": loss > max_loss + 1e-9,
+        # Avec moins de 2 lots minimum, impossible de fermer 50 % : sortie totale au TP1.
+        "full_exit": lot < 2 * min_lot - 1e-9,
+    }
 
 
 def iso(epoch):
@@ -89,6 +124,7 @@ def detect(m, now, signals):
         reasons.append(f"{m5['structure_event']} en M5")
 
     d = m["decimals"]
+    money = size_position(key, price, stop, tp1, tp2)
     signal = {
         "id": f"{key}-{now}",
         "market": key,
@@ -115,7 +151,9 @@ def detect(m, now, signals):
         "status": "actif",
         "status_label": LABELS["actif"],
         "stop_current": round(stop, d),
+        "money": money,
         "result_r": None,
+        "result_usd": None,
         "closed_epoch": None,
         "closed_at": None,
     }
@@ -128,6 +166,10 @@ def _close(s, status, epoch, result_r):
     s["closed_epoch"] = int(epoch)
     s["closed_at"] = iso(int(epoch))
     s["result_r"] = round(result_r, 2)
+    money = s.get("money")
+    if money:
+        exact = {"tp1_full": money["gain_tp1"], "sl": -money["loss_sl"]}
+        s["result_usd"] = round(exact.get(status, result_r * money["loss_sl"]), 2)
 
 
 def track(s, m5_frame, now):
@@ -151,6 +193,10 @@ def track(s, m5_frame, now):
             if stopped(s["sl"], adverse):
                 _close(s, "sl", c.epoch, -1.0)
                 events.append(s["status"])
+                break
+            if hit(s["tp1"], favorable) and s.get("money", {}).get("full_exit"):
+                _close(s, "tp1_full", c.epoch, s["rr1"])
+                events.append("tp1_full")
                 break
             if hit(s["tp1"], favorable):
                 s["status"] = "tp1"
@@ -187,6 +233,7 @@ def stats(signals):
         "closed": len(closed),
         "win_rate": round(100 * len(wins) / len(closed)) if closed else None,
         "total_r": round(sum(s["result_r"] for s in closed), 2) if closed else 0,
+        "total_usd": round(sum(s.get("result_usd") or 0 for s in closed), 2),
     }
 
 
