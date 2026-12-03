@@ -5,6 +5,7 @@ import time
 import itertools
 import websocket
 
+
 WS_URL = os.getenv(
     "DERIV_WS_URL",
     "wss://api.derivws.com/trading/v1/options/ws/public"
@@ -16,21 +17,29 @@ OVERRIDE_SYMBOL = os.getenv("DERIV_SYMBOL", "").strip()
 class DerivMarketData:
 
     def __init__(self):
-        self._request_ids = itertools.count(100)
+        self.request_ids = itertools.count(100)
 
-    def _request(self, payload, expected_type, timeout=45, retries=3):
+    def _request(self, payload, expected_types, timeout=45, retries=3):
+
+        if isinstance(expected_types, str):
+            expected_types = {expected_types}
+        else:
+            expected_types = set(expected_types)
+
         last_error = None
 
         for attempt in range(1, retries + 1):
+
             ws = None
-            req_id = next(self._request_ids)
+            req_id = next(self.request_ids)
+
             request = dict(payload)
             request["req_id"] = req_id
 
             try:
                 print(
-                    f"[Deriv] Requête {expected_type}, "
-                    f"tentative {attempt}/{retries}, req_id={req_id}"
+                    f"[Deriv] Connexion : tentative "
+                    f"{attempt}/{retries}"
                 )
 
                 ws = websocket.create_connection(
@@ -44,11 +53,12 @@ class DerivMarketData:
                 deadline = time.monotonic() + timeout
 
                 while True:
+
                     remaining = deadline - time.monotonic()
 
                     if remaining <= 0:
                         raise TimeoutError(
-                            f"Délai dépassé pour {expected_type}"
+                            "Délai de réponse Deriv dépassé."
                         )
 
                     ws.settimeout(remaining)
@@ -58,62 +68,64 @@ class DerivMarketData:
                     if not raw:
                         continue
 
-                    try:
-                        data = json.loads(raw)
-                    except json.JSONDecodeError:
-                        print("[Deriv] Réponse non JSON reçue.")
-                        continue
+                    data = json.loads(raw)
 
                     if not isinstance(data, dict):
                         continue
 
-                    response_type = data.get("msg_type")
-                    response_id = data.get("req_id")
-
-                    # Afficher les réponses reçues pour diagnostic.
-                    print(
-                        f"[Deriv] Réponse : type={response_type}, "
-                        f"req_id={response_id}"
-                    )
-
                     if data.get("error"):
                         error = data["error"]
+
                         raise RuntimeError(
                             error.get("message", str(error))
                         )
 
-                    # Ignorer les réponses appartenant à une autre requête.
+                    response_id = data.get("req_id")
+                    response_type = data.get("msg_type")
+
+                    print(
+                        f"[Deriv] Réponse : {response_type}, "
+                        f"req_id={response_id}"
+                    )
+
+                    # Ignorer les réponses d'une autre requête.
                     if response_id is not None and response_id != req_id:
                         continue
 
-                    if response_type == expected_type:
+                    # Accepter les types réellement renvoyés par Deriv.
+                    if response_type in expected_types:
                         return data
 
-                    # Une réponse correspondant à notre requête,
-                    # mais avec un type inattendu.
+                    # Certaines réponses historiques exposent directement
+                    # les données sans msg_type "history".
+                    if (
+                        "candles" in expected_types
+                        and isinstance(data.get("candles"), list)
+                    ):
+                        return data
+
                     if response_id == req_id:
                         raise RuntimeError(
-                            f"Réponse inattendue : {response_type}. "
-                            f"Type attendu : {expected_type}. "
-                            f"Contenu : {json.dumps(data)[:1500]}"
+                            f"Type de réponse inattendu : {response_type}. "
+                            f"Types attendus : {expected_types}"
                         )
 
-                # Cette ligne ne devrait normalement pas être atteinte.
+                raise TimeoutError("Aucune réponse valide reçue.")
 
             except Exception as exc:
+
                 last_error = exc
 
                 print(
-                    f"[Deriv] Échec {attempt}/{retries} : "
+                    f"[Deriv] Erreur {attempt}/{retries} : "
                     f"{type(exc).__name__}: {exc}"
                 )
 
                 if attempt < retries:
-                    wait = attempt * 4
-                    print(f"[Deriv] Nouvelle tentative dans {wait}s.")
-                    time.sleep(wait)
+                    time.sleep(attempt * 3)
 
             finally:
+
                 if ws is not None:
                     try:
                         ws.close()
@@ -121,16 +133,15 @@ class DerivMarketData:
                         pass
 
         raise RuntimeError(
-            f"Échec de la requête Deriv '{expected_type}' "
-            f"après {retries} tentatives. "
-            f"Dernière erreur : {type(last_error).__name__}: {last_error}"
+            f"Requête Deriv impossible après {retries} tentatives. "
+            f"Dernière erreur : {last_error}"
         )
 
     def find_gold_symbol(self):
 
         if OVERRIDE_SYMBOL:
             print(
-                "[Deriv] Utilisation du symbole configuré :",
+                "[Deriv] Symbole configuré :",
                 OVERRIDE_SYMBOL
             )
             return OVERRIDE_SYMBOL
@@ -144,49 +155,44 @@ class DerivMarketData:
 
         if not symbols:
             raise RuntimeError(
-                "Deriv a répondu, mais aucun symbole n'est disponible."
+                "Aucun symbole reçu depuis Deriv."
             )
 
         matches = []
 
         for item in symbols:
-            symbol = str(
-                item.get("symbol")
-                or item.get("underlying_symbol")
-                or ""
-            )
 
-            name = str(
-                item.get("display_name")
-                or item.get("underlying_symbol_name")
-                or ""
-            )
+            symbol = str(item.get("symbol", ""))
+            name = str(item.get("display_name", ""))
 
-            # Correspondance exacte privilégiée pour XAU/USD.
-            if (
-                symbol.lower() == "frxxauusd"
-                or symbol.lower() == "xauusd"
+            # Sélection stricte de l'or contre dollar.
+            if symbol.lower() == "frxxauusd":
+                matches.append({
+                    "symbol": symbol,
+                    "name": name,
+                    "priority": 0
+                })
+
+            elif (
+                symbol.lower() == "xauusd"
+                or (
+                    "xau" in symbol.lower()
+                    and "usd" in symbol.lower()
+                )
             ):
-                priority = 0
-            elif "xau" in symbol.lower():
-                priority = 1
-            elif "gold" in name.lower():
-                priority = 2
-            else:
-                continue
+                matches.append({
+                    "symbol": symbol,
+                    "name": name,
+                    "priority": 1
+                })
 
-            matches.append({
-                "symbol": symbol,
-                "name": name,
-                "priority": priority
-            })
-
-        print(f"[Deriv] {len(symbols)} symboles reçus.")
-        print("[Deriv] Correspondances Gold :", matches)
+        print(
+            f"[Deriv] Nombre de marchés reçus : {len(symbols)}"
+        )
 
         if not matches:
             raise RuntimeError(
-                "Aucun symbole Gold/XAU trouvé dans active_symbols."
+                "Le symbole XAUUSD est introuvable chez Deriv."
             )
 
         matches.sort(key=lambda item: item["priority"])
@@ -194,30 +200,31 @@ class DerivMarketData:
         selected = matches[0]
 
         print(
-            f"[Deriv] Symbole sélectionné : "
-            f"{selected['symbol']} ({selected['name']})"
+            "[Deriv] Symbole XAUUSD sélectionné :",
+            selected["symbol"],
+            selected["name"]
         )
 
         return selected["symbol"]
 
     def candles(self, symbol, granularity, count=250):
 
-        allowed_granularities = {
-            60, 120, 180, 300, 600, 900,
-            1800, 3600, 7200, 14400, 28800, 86400
-        }
-
-        if granularity not in allowed_granularities:
+        if not 1 <= count <= 5000:
             raise ValueError(
-                f"Granularité non supportée par Deriv : {granularity}"
+                "Le nombre de bougies doit être compris entre 1 et 5000."
             )
 
-        if not 1 <= count <= 5000:
-            raise ValueError("Le nombre de bougies doit être entre 1 et 5000.")
+        if granularity not in {
+            60, 120, 180, 300, 600, 900,
+            1800, 3600, 7200, 14400, 28800, 86400
+        }:
+            raise ValueError(
+                f"Timeframe non valide : {granularity}"
+            )
 
         print(
-            f"[Deriv] Récupération de {count} bougies "
-            f"pour {symbol}, timeframe={granularity}s."
+            f"[Deriv] Demande de {count} bougies : "
+            f"{symbol}, timeframe {granularity}s"
         )
 
         data = self._request(
@@ -228,22 +235,65 @@ class DerivMarketData:
                 "style": "candles",
                 "granularity": granularity
             },
-            "history",
+            "candles",
             timeout=45,
             retries=3
         )
 
-        candles = data.get("candles")
+        candles = data.get("candles", [])
 
         if not candles:
             raise RuntimeError(
-                f"Deriv n'a retourné aucune bougie pour "
-                f"{symbol} ({granularity}s)."
+                f"Aucune bougie reçue pour {symbol}."
             )
 
+        # Vérification des données OHLC.
+        required_fields = {"open", "high", "low", "close", "epoch"}
+
+        valid_candles = []
+
+        for candle in candles:
+
+            if not required_fields.issubset(candle.keys()):
+                continue
+
+            try:
+                o = float(candle["open"])
+                h = float(candle["high"])
+                l = float(candle["low"])
+                c = float(candle["close"])
+                epoch = int(candle["epoch"])
+
+                if (
+                    min(o, h, l, c) <= 0
+                    or h < max(o, c, l)
+                    or l > min(o, c, h)
+                    or epoch <= 0
+                ):
+                    continue
+
+                valid_candles.append({
+                    "open": o,
+                    "high": h,
+                    "low": l,
+                    "close": c,
+                    "epoch": epoch
+                })
+
+            except (TypeError, ValueError):
+                continue
+
+        if not valid_candles:
+            raise RuntimeError(
+                f"Les bougies reçues pour {symbol} "
+                "ne contiennent aucune donnée OHLC valide."
+            )
+
+        valid_candles.sort(key=lambda candle: candle["epoch"])
+
         print(
-            f"[Deriv] Succès : {len(candles)} bougies reçues "
-            f"pour {symbol}."
+            f"[Deriv] SUCCÈS : {len(valid_candles)} "
+            f"bougies OHLC valides pour {symbol}."
         )
 
-        return candles
+        return valid_candles
