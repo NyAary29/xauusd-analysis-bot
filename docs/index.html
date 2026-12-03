@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Analyse XAUUSD</title>
+<style>
+:root{color-scheme:dark}body{font-family:system-ui,sans-serif;background:#0b1220;color:#e7edf7;max-width:980px;margin:32px auto;padding:0 16px}
+header,section,article{background:#142238;border:1px solid #2b3d59;border-radius:14px;padding:18px;margin:14px 0}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:12px}
+.card{background:#1b2d47;border-radius:10px;padding:14px}.muted{color:#9fb0c8}.value{font-size:1.35rem;font-weight:700}
+table{width:100%;border-collapse:collapse}td,th{text-align:left;padding:9px;border-bottom:1px solid #30425d}
+</style></head>
+<body>
+<header><h1>Analyse XAUUSD</h1><p class="muted">Rapport automatique Deriv · Actualisation horaire · Lecture seule</p><p id="stamp" class="muted">Chargement…</p></header>
+<section><h2>Vue générale</h2><div class="grid">
+<div class="card"><div class="muted">Instrument</div><div id="symbol" class="value">—</div></div>
+<div class="card"><div class="muted">Biais H4/H1</div><div id="bias" class="value">—</div></div>
+<div class="card"><div class="muted">Conclusion</div><div id="conclusion">—</div></div>
+</div></section>
+<section><h2>Analyse multi-timeframe</h2><div style="overflow-x:auto"><table><thead><tr><th>TF</th><th>Tendance</th><th>Prix</th><th>RSI</th><th>MACD</th><th>ATR</th></tr></thead><tbody id="rows"></tbody></table></div></section>
+<section><h2>Structure et liquidité</h2><div class="grid"><div class="card"><b>Structure M15</b><p id="structure">—</p></div><div class="card"><b>FVG M15</b><p id="fvg">—</p></div></div></section>
+<section><p class="muted" id="disclaimer">Ce tableau de bord est informatif. Il ne donne pas de garantie de résultat et n'exécute aucun ordre.</p></section>
+<script>
+fetch('./data/latest.json?ts='+Date.now()).then(r=>{if(!r.ok)throw Error('Pas encore de rapport');return r.json()}).then(d=>{
+document.getElementById('stamp').textContent='Dernière analyse : '+new Date(d.created_at).toLocaleString('fr-FR',{timeZone:'Indian/Antananarivo'});
+document.getElementById('symbol').textContent=d.symbol;document.getElementById('bias').textContent=d.bias;document.getElementById('conclusion').textContent=d.conclusion;
+document.getElementById('structure').textContent=d.timeframes.M15.structure;document.getElementById('fvg').textContent=d.timeframes.M15.fvg;
+document.getElementById('disclaimer').textContent=d.disclaimer;
+document.getElementById('rows').innerHTML=['M5','M15','H1','H4'].map(k=>{let x=d.timeframes[k];return `<tr><td>${k}</td><td>${x.trend}</td><td>${x.price}</td><td>${x.rsi14??'N/D'}</td><td>${x.macd}</td><td>${x.atr14??'N/D'}</td></tr>`}).join('');
+}).catch(e=>{document.getElementById('stamp').textContent='Aucun rapport publié pour le moment. Lance le workflow manuellement dans GitHub Actions.'});
+</script></body></html>
