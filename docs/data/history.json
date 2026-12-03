@@ -1,5 +1,66 @@
 [
   {
+    "created_at": "2026-12-03T10:16:39.886611+00:00",
+    "symbol": "frxXAUUSD",
+    "bias": "Mixte / indéterminé",
+    "conclusion": "Pas de configuration multi-timeframe suffisamment alignée.",
+    "timeframes": {
+      "M5": {
+        "price": 3715.14,
+        "trend": "Haussière",
+        "ema20": 3680.98,
+        "ema50": 3670.33,
+        "ema200": 3660.71,
+        "rsi14": 82.72,
+        "macd": "Haussier",
+        "atr14": 7.54,
+        "structure": "Pas de cassure locale détectée",
+        "fvg": "Aucun FVG récent détecté",
+        "last_completed_candle_epoch": 1796292600
+      },
+      "M15": {
+        "price": 3715.14,
+        "trend": "Haussière",
+        "ema20": 3670.45,
+        "ema50": 3662.12,
+        "ema200": 3642.21,
+        "rsi14": 75.68,
+        "macd": "Haussier",
+        "atr14": 11.83,
+        "structure": "Cassure haussière locale potentielle",
+        "fvg": "FVG haussier potentiel 3675.23–3698.15",
+        "last_completed_candle_epoch": 1796292000
+      },
+      "H1": {
+        "price": 3699.04,
+        "trend": "Haussière",
+        "ema20": 3657.49,
+        "ema50": 3643.33,
+        "ema200": 3616.14,
+        "rsi14": 63.77,
+        "macd": "Haussier",
+        "atr14": 21.6,
+        "structure": "Cassure haussière locale potentielle",
+        "fvg": "Aucun FVG récent détecté",
+        "last_completed_candle_epoch": 1796288400
+      },
+      "H4": {
+        "price": 3664.34,
+        "trend": "Neutre / mixte",
+        "ema20": 3635.04,
+        "ema50": 3646.59,
+        "ema200": 3816.58,
+        "rsi14": 56.63,
+        "macd": "Haussier",
+        "atr14": 37.38,
+        "structure": "Pas de cassure locale détectée",
+        "fvg": "Aucun FVG récent détecté",
+        "last_completed_candle_epoch": 1796270400
+      }
+    },
+    "disclaimer": "Analyse indicative, non validée par backtest. Aucun ordre n'est exécuté."
+  },
+  {
     "created_at": "2026-12-03T10:15:07.852375+00:00",
     "symbol": "frxXAUUSD",
     "bias": "Mixte / indéterminé",
