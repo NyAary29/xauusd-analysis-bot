@@ -1,31 +1,295 @@
 <!doctype html>
 <html lang="fr">
 <head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Analyse XAUUSD</title>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Analyse XAUUSD · EURUSD</title>
 <style>
-:root{color-scheme:dark}body{font-family:system-ui,sans-serif;background:#0b1220;color:#e7edf7;max-width:980px;margin:32px auto;padding:0 16px}
-header,section,article{background:#142238;border:1px solid #2b3d59;border-radius:14px;padding:18px;margin:14px 0}
-.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:12px}
-.card{background:#1b2d47;border-radius:10px;padding:14px}.muted{color:#9fb0c8}.value{font-size:1.35rem;font-weight:700}
-table{width:100%;border-collapse:collapse}td,th{text-align:left;padding:9px;border-bottom:1px solid #30425d}
-</style></head>
+:root{
+  color-scheme:dark;
+  --bg:#0f1115;--surface:#191919;--surface-2:#222326;--border:#2e3035;
+  --text:#efefef;--muted:#9c9c9c;
+  --bull:#0aac23;--bear:#eb6263;--neutral:#8a8f98;--warn:#fbb315;
+  --ema20:#338ced;--ema50:#e76624;--ema200:#9887ef;--accent:#338ced;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font:15px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+main{max-width:1200px;margin:0 auto;padding:20px 16px 48px}
+h1{font-size:1.45rem;margin:0}
+h2{font-size:1rem;margin:0 0 12px;color:var(--text)}
+.muted{color:var(--muted)}
+.small{font-size:.85rem}
+.card{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:16px}
+.grid{display:grid;gap:14px}
+.cols-2{grid-template-columns:repeat(auto-fit,minmax(320px,1fr))}
+.cols-3{grid-template-columns:repeat(auto-fit,minmax(260px,1fr))}
+header.top{display:flex;flex-wrap:wrap;gap:12px;justify-content:space-between;align-items:flex-end;margin-bottom:18px}
+.pill{display:inline-flex;align-items:center;gap:6px;padding:3px 10px;border-radius:999px;background:var(--surface-2);border:1px solid var(--border);font-size:.82rem;color:var(--muted)}
+.dot{width:8px;height:8px;border-radius:50%;display:inline-block}
+
+/* Vue d'ensemble : une carte cliquable par marché */
+.overview{display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));margin-bottom:18px}
+.market{cursor:pointer;text-align:left;font:inherit;color:inherit;width:100%}
+.market[aria-pressed="true"]{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent) inset}
+.market .row{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+.price{font-size:1.6rem;font-weight:700;font-variant-numeric:tabular-nums}
+.badge{display:inline-flex;align-items:center;gap:6px;font-weight:600;padding:4px 10px;border-radius:8px;background:var(--surface-2);border:1px solid var(--border)}
+.bull{color:var(--bull)}.bear{color:var(--bear)}.flat{color:var(--neutral)}
+
+/* Jauge de score -100..+100, centrée sur 0 */
+.gauge{position:relative;height:8px;background:var(--surface-2);border-radius:4px;margin:10px 0 4px}
+.gauge::after{content:"";position:absolute;left:50%;top:-3px;bottom:-3px;width:2px;background:var(--muted);opacity:.6}
+.gauge span{position:absolute;top:0;bottom:0;border-radius:4px}
+.tfstrip{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px}
+.tfchip{font-size:.78rem;padding:2px 8px;border-radius:6px;background:var(--surface-2);border:1px solid var(--border);font-variant-numeric:tabular-nums}
+
+/* Graphique */
+#chart{height:420px;width:100%}
+.legend{display:flex;gap:14px;flex-wrap:wrap;font-size:.82rem;color:var(--muted);margin-bottom:8px}
+.legend i{display:inline-block;width:14px;height:2px;vertical-align:middle;margin-right:5px}
+
+table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
+th,td{text-align:left;padding:8px 6px;border-bottom:1px solid var(--border);vertical-align:middle}
+th{color:var(--muted);font-weight:500;font-size:.82rem}
+.scorecell{display:flex;align-items:center;gap:8px;min-width:140px}
+.scorecell .gauge{flex:1;margin:0}
+.tablewrap{overflow-x:auto}
+
+.plan dl{display:grid;grid-template-columns:max-content 1fr;gap:6px 14px;margin:0}
+.plan dt{color:var(--muted)}
+.plan dd{margin:0;font-variant-numeric:tabular-nums}
+ul.clean{list-style:none;padding:0;margin:0}
+ul.clean li{padding:6px 0;border-bottom:1px solid var(--border)}
+ul.clean li:last-child{border-bottom:0}
+.warn li::before{content:"⚠ ";color:var(--warn)}
+details summary{cursor:pointer;color:var(--muted)}
+.levels td:first-child{font-weight:600}
+footer{margin-top:22px}
+.error{border-color:var(--bear)}
+@media (max-width:600px){#chart{height:320px}.price{font-size:1.35rem}}
+</style>
+</head>
 <body>
-<header><h1>Analyse XAUUSD</h1><p class="muted">Rapport automatique Deriv · Actualisation horaire · Lecture seule</p><p id="stamp" class="muted">Chargement…</p></header>
-<section><h2>Vue générale</h2><div class="grid">
-<div class="card"><div class="muted">Instrument</div><div id="symbol" class="value">—</div></div>
-<div class="card"><div class="muted">Biais H4/H1</div><div id="bias" class="value">—</div></div>
-<div class="card"><div class="muted">Conclusion</div><div id="conclusion">—</div></div>
-</div></section>
-<section><h2>Analyse multi-timeframe</h2><div style="overflow-x:auto"><table><thead><tr><th>TF</th><th>Tendance</th><th>Prix</th><th>RSI</th><th>MACD</th><th>ATR</th></tr></thead><tbody id="rows"></tbody></table></div></section>
-<section><h2>Structure et liquidité</h2><div class="grid"><div class="card"><b>Structure M15</b><p id="structure">—</p></div><div class="card"><b>FVG M15</b><p id="fvg">—</p></div></div></section>
-<section><p class="muted" id="disclaimer">Ce tableau de bord est informatif. Il ne donne pas de garantie de résultat et n'exécute aucun ordre.</p></section>
+<main>
+  <header class="top">
+    <div>
+      <h1>Analyse multi-timeframe · XAUUSD &amp; EURUSD</h1>
+      <div class="muted small">Données Deriv · D1, H4, H1, M15, M5 · actualisation horaire · lecture seule</div>
+    </div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap">
+      <span class="pill" id="stamp">Chargement…</span>
+      <span class="pill" id="session">—</span>
+    </div>
+  </header>
+
+  <section class="overview" id="overview" aria-label="Marchés"></section>
+
+  <div id="detail" class="grid" hidden>
+    <div class="grid cols-2">
+      <section class="card">
+        <h2>Synthèse</h2>
+        <p id="summary" style="margin-top:0"></p>
+        <ul class="clean warn small" id="warnings"></ul>
+      </section>
+      <section class="card plan">
+        <h2 id="plan-title">Plan indicatif</h2>
+        <div id="plan"></div>
+      </section>
+    </div>
+
+    <section class="card">
+      <h2>Graphique H1 <span class="muted small" id="chart-note"></span></h2>
+      <div class="legend">
+        <span><i style="background:var(--ema20)"></i>EMA 20</span>
+        <span><i style="background:var(--ema50)"></i>EMA 50</span>
+        <span><i style="background:var(--ema200)"></i>EMA 200</span>
+        <span><i style="background:var(--bear);height:0;border-top:1px dashed var(--bear)"></i>Résistances</span>
+        <span><i style="background:var(--bull);height:0;border-top:1px dashed var(--bull)"></i>Supports</span>
+        <span><i style="background:var(--warn);height:0;border-top:1px dotted var(--warn)"></i>Plan</span>
+      </div>
+      <div id="chart" role="img" aria-label="Graphique en chandeliers H1 avec moyennes mobiles"></div>
+    </section>
+
+    <section class="card">
+      <h2>Analyse par unité de temps</h2>
+      <div class="tablewrap"><table>
+        <thead><tr><th>UT</th><th>Tendance</th><th>Score</th><th>Prix</th><th>RSI</th><th>MACD</th><th>ADX · régime</th><th>Structure</th><th>ATR</th></tr></thead>
+        <tbody id="tf-rows"></tbody>
+      </table></div>
+      <details style="margin-top:12px"><summary>Pourquoi ce score ? (détail par unité de temps)</summary>
+        <ul class="clean small" id="reasons" style="margin-top:8px"></ul>
+      </details>
+    </section>
+
+    <div class="grid cols-3">
+      <section class="card levels">
+        <h2>Niveaux clés</h2>
+        <table><tbody id="levels"></tbody></table>
+      </section>
+      <section class="card">
+        <h2>FVG non comblés les plus proches</h2>
+        <ul class="clean small" id="fvgs"></ul>
+      </section>
+      <section class="card">
+        <h2>Historique (24 h)</h2>
+        <div class="tablewrap" style="max-height:300px;overflow-y:auto"><table class="small">
+          <thead><tr><th>Heure</th><th>Prix</th><th>Score</th><th>Biais</th></tr></thead>
+          <tbody id="history"></tbody>
+        </table></div>
+      </section>
+    </div>
+  </div>
+
+  <footer class="muted small" id="disclaimer">Ce tableau de bord est informatif. Il ne garantit aucun résultat et n'exécute aucun ordre.</footer>
+</main>
+
+<script src="https://unpkg.com/lightweight-charts@4.2.3/dist/lightweight-charts.standalone.production.js"></script>
 <script>
-fetch('./data/latest.json?ts='+Date.now()).then(r=>{if(!r.ok)throw Error('Pas encore de rapport');return r.json()}).then(d=>{
-document.getElementById('stamp').textContent='Dernière analyse : '+new Date(d.created_at).toLocaleString('fr-FR',{timeZone:'Indian/Antananarivo'});
-document.getElementById('symbol').textContent=d.symbol;document.getElementById('bias').textContent=d.bias;document.getElementById('conclusion').textContent=d.conclusion;
-document.getElementById('structure').textContent=d.timeframes.M15.structure;document.getElementById('fvg').textContent=d.timeframes.M15.fvg;
-document.getElementById('disclaimer').textContent=d.disclaimer;
-document.getElementById('rows').innerHTML=['M5','M15','H1','H4'].map(k=>{let x=d.timeframes[k];return `<tr><td>${k}</td><td>${x.trend}</td><td>${x.price}</td><td>${x.rsi14??'N/D'}</td><td>${x.macd}</td><td>${x.atr14??'N/D'}</td></tr>`}).join('');
-}).catch(e=>{document.getElementById('stamp').textContent='Aucun rapport publié pour le moment. Lance le workflow manuellement dans GitHub Actions.'});
-</script></body></html>
+const TZ = 'Indian/Antananarivo';
+const TZ_OFFSET = 3 * 3600; // Madagascar = UTC+3 (pas d'heure d'été)
+const css = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const dirClass = s => s >= 15 ? 'bull' : s <= -15 ? 'bear' : 'flat';
+const arrow = s => s >= 15 ? '▲' : s <= -15 ? '▼' : '▬';
+const fmtTime = iso => new Date(iso).toLocaleString('fr-FR', {timeZone: TZ, dateStyle: 'short', timeStyle: 'short'});
+
+function gauge(score) {
+  const w = Math.min(Math.abs(score), 100) / 2;
+  const left = score >= 0 ? 50 : 50 - w;
+  const color = score >= 15 ? css('--bull') : score <= -15 ? css('--bear') : css('--neutral');
+  return `<div class="gauge" role="meter" aria-valuemin="-100" aria-valuemax="100" aria-valuenow="${score}"><span style="left:${left}%;width:${w}%;background:${color}"></span></div>`;
+}
+
+let report = null, history = [], selected = null, chart = null;
+
+function renderOverview() {
+  $('overview').innerHTML = Object.values(report.markets).map(m => {
+    if (m.error) return `<button class="card market error" data-key="${esc(m.key)}" aria-pressed="${m.key === selected}">
+      <div class="row"><strong>${esc(m.label)}</strong></div><p class="bear">Analyse indisponible : ${esc(m.error)}</p></button>`;
+    return `<button class="card market" data-key="${esc(m.key)}" aria-pressed="${m.key === selected}">
+      <div class="row"><strong>${esc(m.emoji)} ${esc(m.key)}</strong><span class="muted small">${esc(m.label)}${m.market_open ? '' : ' · 🔒 fermé'}</span></div>
+      <div class="row" style="margin-top:6px"><span class="price">${esc(m.price)}</span>
+        <span class="badge ${dirClass(m.score)}">${arrow(m.score)} ${esc(m.bias)}</span></div>
+      ${gauge(m.score)}
+      <div class="row small muted"><span>Score ${m.score > 0 ? '+' : ''}${m.score}/100</span><span>${m.aligned}/${m.total_tf} UT alignées</span></div>
+      <div class="tfstrip">${Object.entries(m.timeframes).map(([tf, t]) =>
+        `<span class="tfchip ${dirClass(t.score)}" title="${esc(t.trend)}">${tf} ${arrow(t.score)} ${t.score > 0 ? '+' : ''}${t.score}</span>`).join('')}</div>
+    </button>`;
+  }).join('');
+  document.querySelectorAll('.market').forEach(b => b.addEventListener('click', () => { selected = b.dataset.key; render(); }));
+}
+
+function renderPlan(m) {
+  const p = m.plan;
+  $('plan-title').textContent = 'Plan indicatif · ' + p.action;
+  if (!p.zone) { $('plan').innerHTML = `<p style="margin:0">${esc(p.text)}</p>`; return; }
+  $('plan').innerHTML = `<dl>
+    <dt>Zone d'entrée</dt><dd>${esc(p.zone[0])} – ${esc(p.zone[1])} <span class="muted small">(${esc(p.zone_source)})</span></dd>
+    <dt>Déclencheur</dt><dd>${esc(p.trigger)}</dd>
+    <dt>Invalidation</dt><dd class="bear">${esc(p.stop)}</dd>
+    <dt>Objectif 1</dt><dd class="bull">${esc(p.tp1)} <span class="muted small">(${esc(p.rr_tp1)} R)</span></dd>
+    <dt>Objectif 2</dt><dd class="bull">${esc(p.tp2)} <span class="muted small">(${esc(p.rr_tp2)} R)</span></dd>
+    <dt>Timing</dt><dd>${esc(p.timing)}</dd></dl>`;
+}
+
+function renderChart(m) {
+  const el = $('chart');
+  if (!window.LightweightCharts) { el.innerHTML = '<p class="muted">Graphique indisponible (bibliothèque non chargée).</p>'; return; }
+  if (chart) { chart.remove(); chart = null; }
+  const d = m.decimals, shift = x => x.map(p => ({...p, time: p.time + TZ_OFFSET}));
+  chart = LightweightCharts.createChart(el, {
+    autoSize: true,
+    layout: {background: {color: css('--surface')}, textColor: css('--muted'), fontFamily: 'system-ui'},
+    grid: {vertLines: {color: '#232427'}, horzLines: {color: '#232427'}},
+    rightPriceScale: {borderColor: css('--border')},
+    timeScale: {borderColor: css('--border'), timeVisible: true, secondsVisible: false},
+    crosshair: {mode: 0},
+  });
+  const priceFormat = {type: 'price', precision: d, minMove: Math.pow(10, -d)};
+  const candles = chart.addCandlestickSeries({
+    upColor: css('--bull'), downColor: css('--bear'), borderVisible: false,
+    wickUpColor: css('--bull'), wickDownColor: css('--bear'), priceFormat,
+  });
+  candles.setData(shift(m.chart.candles));
+  for (const [key, color] of [['ema20', '--ema20'], ['ema50', '--ema50'], ['ema200', '--ema200']]) {
+    const s = chart.addLineSeries({color: css(color), lineWidth: 2, priceLineVisible: false, lastValueVisible: false, crosshairMarkerVisible: false, priceFormat});
+    s.setData(shift(m.chart[key]));
+  }
+  const line = (price, color, title, style = 2) => price != null && candles.createPriceLine({price, color, lineWidth: 1, lineStyle: style, axisLabelVisible: true, title});
+  m.levels.resistances.forEach(l => line(l.price, css('--bear'), 'R'));
+  m.levels.supports.forEach(l => line(l.price, css('--bull'), 'S'));
+  if (m.plan.zone) {
+    line(m.plan.zone[0], css('--warn'), 'Zone', 1); line(m.plan.zone[1], css('--warn'), 'Zone', 1);
+    line(m.plan.stop, css('--warn'), 'Invalidation', 1);
+  }
+  chart.timeScale().fitContent();
+  $('chart-note').textContent = `· ${m.chart.candles.length} bougies · heure de Madagascar`;
+}
+
+function renderDetail(m) {
+  $('detail').hidden = false;
+  $('summary').textContent = m.summary;
+  $('warnings').innerHTML = m.warnings.map(w => `<li>${esc(w)}</li>`).join('') || '<li style="list-style:none" class="muted">Aucun point d\'attention particulier.</li>';
+  renderPlan(m);
+  $('tf-rows').innerHTML = Object.entries(m.timeframes).map(([tf, t]) => `<tr>
+    <td><strong>${tf}</strong></td>
+    <td class="${dirClass(t.score)}">${arrow(t.score)} ${esc(t.trend)}</td>
+    <td><div class="scorecell">${gauge(t.score)}<span>${t.score > 0 ? '+' : ''}${t.score}</span></div></td>
+    <td>${esc(t.close)}</td>
+    <td>${t.rsi14 ?? 'N/D'}</td>
+    <td class="${t.macd === 'Haussier' ? 'bull' : 'bear'}">${esc(t.macd)}</td>
+    <td>${t.adx14 ?? 'N/D'} · ${esc(t.regime)}</td>
+    <td class="small">${esc(t.structure)}${t.structure_event ? ` · <strong>${esc(t.structure_event)}</strong>` : ''}</td>
+    <td>${esc(t.atr14)}</td></tr>`).join('');
+  $('reasons').innerHTML = m.reasons.map(r => `<li>${esc(r)}</li>`).join('');
+
+  const lv = (arr, cls) => arr.map(l => `<tr><td class="${cls}">${esc(l.price)}</td><td class="muted small">${esc(l.source)}</td></tr>`).join('');
+  $('levels').innerHTML =
+    [...m.levels.resistances].reverse().map(l => `<tr><td class="bear">${esc(l.price)}</td><td class="muted small">${esc(l.source)}</td></tr>`).join('')
+    + `<tr><td><strong>${esc(m.price)}</strong></td><td class="small">Prix actuel</td></tr>`
+    + lv(m.levels.supports, 'bull');
+
+  const f = Object.values(m.fvg).filter(Boolean);
+  $('fvgs').innerHTML = f.length ? f.map(x => `<li><span class="${x.type === 'haussier' ? 'bull' : 'bear'}">${x.type === 'haussier' ? '▲' : '▼'} FVG ${esc(x.type)} ${esc(x.tf)}</span><br>
+    ${esc(x.bottom)} – ${esc(x.top)} <span class="muted">${x.mitigated ? '· partiellement rempli' : '· intact'}</span></li>`).join('')
+    : '<li class="muted">Aucun FVG non comblé à proximité.</li>';
+
+  $('history').innerHTML = history.slice(0, 24).map(h => {
+    const x = h.markets[m.key];
+    if (!x || x.error) return '';
+    return `<tr><td>${esc(fmtTime(h.created_at))}</td><td>${esc(x.price)}</td>
+      <td class="${dirClass(x.score)}">${x.score > 0 ? '+' : ''}${x.score}</td><td class="${dirClass(x.score)}">${esc(x.bias)}</td></tr>`;
+  }).join('') || '<tr><td colspan="4" class="muted">Pas encore d\'historique.</td></tr>';
+
+  renderChart(m);
+}
+
+function render() {
+  renderOverview();
+  const m = report.markets[selected];
+  if (m && !m.error) renderDetail(m); else $('detail').hidden = true;
+}
+
+async function load() {
+  try {
+    const [r, h] = await Promise.all([
+      fetch('./data/latest.json?ts=' + Date.now()).then(x => { if (!x.ok) throw Error(); return x.json(); }),
+      fetch('./data/history.json?ts=' + Date.now()).then(x => x.ok ? x.json() : []).catch(() => []),
+    ]);
+    if (!r.markets) throw Error('ancien format');
+    report = r; history = h.filter(e => e && e.markets);
+    if (!selected || !report.markets[selected]) selected = Object.keys(report.markets)[0];
+    $('stamp').textContent = 'Mise à jour : ' + fmtTime(report.created_at);
+    $('session').textContent = report.session;
+    $('disclaimer').textContent = report.disclaimer;
+    render();
+  } catch (e) {
+    $('stamp').textContent = 'Aucun rapport publié pour le moment : lance le workflow dans GitHub Actions.';
+  }
+}
+load();
+setInterval(load, 5 * 60 * 1000);
+</script>
+</body>
+</html>

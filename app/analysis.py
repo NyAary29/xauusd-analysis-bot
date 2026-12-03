@@ -1,93 +1,482 @@
+"""Analyse multi-timeframe : score pondéré, structure, FVG, niveaux et plan indicatif."""
+import math
+import time
 from datetime import datetime, timezone
-import pandas as pd
+
 import numpy as np
+import pandas as pd
+
+from . import indicators as ind
+from .config import (
+    CHART_CANDLES, COMPONENT_WEIGHTS, DIRECTION_THRESHOLD, DISCLAIMER,
+    MARKETS, TF_WEIGHTS, TIMEFRAMES,
+)
 from .market_data import DerivMarketData
 
-TIMEFRAMES = {"M5": 300, "M15": 900, "H1": 3600, "H4": 14400}
+# Pivots plus larges sur les grandes unités de temps (moins de bruit).
+SWING_WIDTH = {"D1": 2, "H4": 3, "H1": 3, "M15": 3, "M5": 3}
 
-def summarize(rows):
+
+def clip(x, lo=-1.0, hi=1.0):
+    if x is None or (isinstance(x, float) and math.isnan(x)):
+        return 0.0
+    return max(lo, min(hi, float(x)))
+
+
+def sign(x):
+    return (x > 0) - (x < 0)
+
+
+def decimals_for(pip_size):
+    try:
+        pip = float(pip_size)
+        if pip > 0:
+            return max(0, min(6, round(-math.log10(pip))))
+    except (TypeError, ValueError):
+        pass
+    return 2
+
+
+def trend_label(score):
+    if score >= 50:
+        return "Haussière forte"
+    if score >= 30:
+        return "Haussière"
+    if score >= DIRECTION_THRESHOLD:
+        return "Légèrement haussière"
+    if score <= -50:
+        return "Baissière forte"
+    if score <= -30:
+        return "Baissière"
+    if score <= -DIRECTION_THRESHOLD:
+        return "Légèrement baissière"
+    return "Neutre"
+
+
+def to_frame(rows):
     df = pd.DataFrame(rows)
     for col in ("open", "high", "low", "close"):
         df[col] = pd.to_numeric(df[col], errors="coerce")
-    df = df.dropna(subset=["open", "high", "low", "close"]).sort_values("epoch")
-    if len(df) < 50:
-        raise RuntimeError("Historique insuffisant pour calculer les indicateurs.")
-    close = df["close"]
-    ema20 = close.ewm(span=20, adjust=False).mean()
-    ema50 = close.ewm(span=50, adjust=False).mean()
-    ema200 = close.ewm(span=200, adjust=False).mean()
-    delta = close.diff()
-    gain = delta.clip(lower=0).ewm(alpha=1/14, adjust=False).mean()
-    loss = (-delta.clip(upper=0)).ewm(alpha=1/14, adjust=False).mean()
-    rs = gain / loss.replace(0, np.nan)
-    rsi = 100 - 100 / (1 + rs)
-    macd = close.ewm(span=12, adjust=False).mean() - close.ewm(span=26, adjust=False).mean()
-    macd_signal = macd.ewm(span=9, adjust=False).mean()
-    prev_close = close.shift(1)
-    tr = pd.concat([
-        df["high"] - df["low"],
-        (df["high"] - prev_close).abs(),
-        (df["low"] - prev_close).abs()
-    ], axis=1).max(axis=1)
-    atr = tr.ewm(alpha=1/14, adjust=False).mean()
+    df = df.dropna(subset=["open", "high", "low", "close"])
+    return df.drop_duplicates("epoch").sort_values("epoch").reset_index(drop=True)
 
-    # Exclude the currently forming candle to reduce unstable readings.
-    i = -2
-    last = float(close.iloc[i])
-    e20, e50, e200 = float(ema20.iloc[i]), float(ema50.iloc[i]), float(ema200.iloc[i])
-    if last > e50 > e200:
-        trend = "Haussière"
-    elif last < e50 < e200:
-        trend = "Baissière"
+
+# --------------------------------------------------------------------------
+# Une unité de temps
+# --------------------------------------------------------------------------
+
+def analyze_timeframe(tf, rows, granularity, decimals, now):
+    df = to_frame(rows)
+    if df.empty:
+        raise RuntimeError(f"{tf} : aucune bougie exploitable.")
+
+    # La dernière bougie n'est exclue que si elle est encore en formation.
+    forming = int(df["epoch"].iloc[-1]) + granularity > now
+    current_price = float(df["close"].iloc[-1])
+    done = df.iloc[:-1].reset_index(drop=True) if forming else df
+    if len(done) < 60:
+        raise RuntimeError(f"{tf} : historique insuffisant ({len(done)} bougies).")
+
+    close = done["close"]
+    e20, e50, e200 = ind.ema(close, 20), ind.ema(close, 50), ind.ema(close, 200)
+    rsi = ind.rsi(close)
+    _, _, hist = ind.macd(close)
+    atr = ind.atr(done)
+    adx, plus_di, minus_di = ind.adx(done)
+
+    c = float(close.iloc[-1])
+    v20, v50, v200 = float(e20.iloc[-1]), float(e50.iloc[-1]), float(e200.iloc[-1])
+    a = float(atr.iloc[-1])
+    r = float(rsi.iloc[-1]) if not pd.isna(rsi.iloc[-1]) else None
+    h_now, h_prev = float(hist.iloc[-1]), float(hist.iloc[-2])
+    adx_v = float(adx.iloc[-1]) if not pd.isna(adx.iloc[-1]) else None
+    ema200_reliable = len(done) >= 250
+
+    # --- Composantes du score (chacune entre -1 et +1) ---
+    stack = (sign(c - v20) + sign(v20 - v50) + sign(v50 - v200) + sign(c - v200)) / 4
+    slope = clip((v50 - float(e50.iloc[-11])) / a) if a else 0.0
+
+    highs, lows = ind.swing_points(done, SWING_WIDTH[tf], SWING_WIDTH[tf])
+    structure = ind.market_structure(highs, lows, c)
+
+    if h_now > 0:
+        macd_s = 1.0 if h_now >= h_prev else 0.5
+    elif h_now < 0:
+        macd_s = -1.0 if h_now <= h_prev else -0.5
     else:
-        trend = "Neutre / mixte"
+        macd_s = 0.0
+    rsi_s = clip((r - 50) / 25) if r is not None else 0.0
 
-    # Basic 3-candle FVG candidate, using the last completed candle.
-    fvg = "Aucun FVG récent détecté"
-    if len(df) >= 4:
-        first = df.iloc[-4]
-        third = df.iloc[-2]
-        if float(third["low"]) > float(first["high"]):
-            fvg = f"FVG haussier potentiel {float(first['high']):.2f}–{float(third['low']):.2f}"
-        elif float(third["high"]) < float(first["low"]):
-            fvg = f"FVG baissier potentiel {float(third['high']):.2f}–{float(first['low']):.2f}"
-
-    # Local structure break heuristic; not a full ICT/SMC implementation.
-    previous = df.iloc[-7:-2]
-    if last > float(previous["high"].max()):
-        structure = "Cassure haussière locale potentielle"
-    elif last < float(previous["low"].min()):
-        structure = "Cassure baissière locale potentielle"
-    else:
-        structure = "Pas de cassure locale détectée"
-
-    rv = lambda s: None if pd.isna(s.iloc[i]) else round(float(s.iloc[i]), 2)
-    return {
-        "price": round(last, 2), "trend": trend, "ema20": round(e20, 2),
-        "ema50": round(e50, 2), "ema200": round(e200, 2),
-        "rsi14": rv(rsi), "macd": "Haussier" if macd.iloc[i] > macd_signal.iloc[i] else "Baissier",
-        "atr14": rv(atr), "structure": structure, "fvg": fvg,
-        "last_completed_candle_epoch": int(df["epoch"].iloc[i])
+    components = {
+        "ema_stack": stack, "ema_slope": slope, "structure": structure["score"],
+        "macd": macd_s, "rsi": rsi_s,
     }
+    score = round(100 * sum(COMPONENT_WEIGHTS[k] * v for k, v in components.items()))
+
+    # --- Faits lisibles, utilisés pour expliquer le score ---
+    facts = []
+    facts.append(f"prix {'au-dessus' if c > v200 else 'en dessous'} de l'EMA200")
+    if v20 > v50 > v200:
+        facts.append("EMA 20 > 50 > 200")
+    elif v20 < v50 < v200:
+        facts.append("EMA 20 < 50 < 200")
+    facts.append("structure " + structure["label"].split(" (")[0].lower())
+    if structure["event"]:
+        facts.append(structure["event"])
+    facts.append("MACD " + ("haussier" if h_now > 0 else "baissier"))
+
+    fvgs = ind.find_fvgs(done, a)
+    rnd = lambda x: None if x is None or (isinstance(x, float) and math.isnan(x)) else round(float(x), decimals)
+
+    return {
+        "tf": tf,
+        "score": int(score),
+        "trend": trend_label(score),
+        "price": rnd(current_price),
+        "close": rnd(c),
+        "ema20": rnd(v20), "ema50": rnd(v50), "ema200": rnd(v200),
+        "ema200_reliable": ema200_reliable,
+        "rsi14": None if r is None else round(r, 1),
+        "macd_hist": rnd(h_now),
+        "macd": "Haussier" if h_now > 0 else "Baissier",
+        "atr14": rnd(a),
+        "adx14": None if adx_v is None else round(adx_v, 1),
+        "di_plus": rnd(plus_di.iloc[-1]), "di_minus": rnd(minus_di.iloc[-1]),
+        "regime": ("Tendance" if adx_v and adx_v >= 25 else
+                   "Range" if adx_v is not None and adx_v < 20 else "Tendance faible"),
+        "structure": structure["label"],
+        "structure_event": structure["event"],
+        "swing_high": rnd(structure["swing_high"]),
+        "swing_low": rnd(structure["swing_low"]),
+        "components": {k: round(v, 2) for k, v in components.items()},
+        "facts": facts,
+        "fvgs": [{**f, "bottom": rnd(f["bottom"]), "top": rnd(f["top"])} for f in fvgs],
+        "swing_highs": [rnd(p) for _, p in highs[-8:]],
+        "swing_lows": [rnd(p) for _, p in lows[-8:]],
+        "last_completed_candle_epoch": int(done["epoch"].iloc[-1]),
+        "candles_used": int(len(done)),
+        "stale": now - (int(done["epoch"].iloc[-1]) + granularity) > 3 * granularity,
+        "_frame": df,  # retiré avant publication
+        "_ema": (e20, e50, e200, done["epoch"]),
+    }
+
+
+# --------------------------------------------------------------------------
+# Synthèse multi-timeframe
+# --------------------------------------------------------------------------
+
+def bias_from(score, aligned, total, htf_against):
+    """Libellé du biais. Une opposition nette de D1/H4 retire un niveau."""
+    direction = sign(score) if abs(score) >= DIRECTION_THRESHOLD else 0
+    if direction == 0:
+        return 0, 0, "Neutre / range"
+    strength = 3 if abs(score) >= 50 and aligned >= total - 1 else 2 if abs(score) >= 30 else 1
+    if htf_against:
+        strength -= 1
+    word = "Haussier" if direction > 0 else "Baissier"
+    if strength <= 0:
+        return 0, 0, f"Neutre (rebond {word.lower()} contre la tendance de fond)"
+    return direction, strength, f"{word} " + {1: "faible", 2: "modéré", 3: "fort"}[strength]
+
+
+def collect_levels(tfs, price, atr_ref, decimals):
+    """Supports/résistances les plus proches (pivots H1/H4/D1 et veille)."""
+    candidates = []
+    for tf in ("D1", "H4", "H1"):
+        t = tfs.get(tf)
+        if not t:
+            continue
+        candidates += [(p, f"Sommet {tf}") for p in t["swing_highs"] if p]
+        candidates += [(p, f"Creux {tf}") for p in t["swing_lows"] if p]
+    d1 = tfs.get("D1")
+    if d1 is not None:
+        frame = d1["_frame"]
+        prev = frame.iloc[-2] if len(frame) >= 2 else None
+        if prev is not None:
+            candidates.append((float(prev["high"]), "Plus haut de la veille"))
+            candidates.append((float(prev["low"]), "Plus bas de la veille"))
+
+    merge = 0.3 * atr_ref if atr_ref else 0
+
+    def pick(items, reverse):
+        items = sorted(items, key=lambda x: x[0], reverse=reverse)
+        out = []
+        for p, src in items:
+            if out and abs(out[-1]["price"] - p) <= merge:
+                if src not in out[-1]["source"]:
+                    out[-1]["source"] += " · " + src
+                continue
+            out.append({"price": round(p, decimals), "source": src})
+            if len(out) == 3:
+                break
+        return out
+
+    above = [(p, s) for p, s in candidates if p > price]
+    below = [(p, s) for p, s in candidates if p < price]
+    return {"resistances": pick(above, False), "supports": pick(below, True)}
+
+
+def nearest_fvg(tfs, kind, price, tf_order=("M15", "H1")):
+    best = None
+    for tf in tf_order:
+        for f in tfs[tf]["fvgs"]:
+            if f["type"] != kind:
+                continue
+            below = kind == "haussier" and f["top"] <= price
+            above = kind == "baissier" and f["bottom"] >= price
+            if not (below or above):
+                continue
+            dist = abs(price - (f["top"] if kind == "haussier" else f["bottom"]))
+            if best is None or dist < best[0]:
+                best = (dist, {**f, "tf": tf})
+    return best[1] if best else None
+
+
+def build_plan(direction, tfs, levels, price, decimals):
+    """Plan de trade indicatif basé sur le H1 : zone, invalidation, objectifs."""
+    h1 = tfs["H1"]
+    atr = h1["atr14"] or 0
+    r = lambda x: round(x, decimals)
+
+    if direction == 0:
+        res = levels["resistances"][0]["price"] if levels["resistances"] else None
+        sup = levels["supports"][0]["price"] if levels["supports"] else None
+        return {
+            "action": "Attendre",
+            "text": ("Ne pas prendre de position. "
+                     + (f"Attendre une clôture H1 au-dessus de {res} pour un scénario acheteur "
+                        f"ou sous {sup} pour un scénario vendeur." if res and sup else "")),
+        }
+
+    bull = direction > 0
+    kind = "haussier" if bull else "baissier"
+    fvg = nearest_fvg(tfs, kind, price)
+    max_dist = 2.5 * atr
+
+    if fvg and abs(price - (fvg["top"] if bull else fvg["bottom"])) <= max_dist:
+        zone = (fvg["bottom"], fvg["top"])
+        zone_src = f"FVG {fvg['tf']} non comblé"
+    else:
+        ema = h1["ema20"]
+        if (bull and ema < price) or (not bull and ema > price):
+            zone = (ema - 0.25 * atr, ema + 0.25 * atr)
+            zone_src = "retour sur l'EMA20 H1"
+        else:
+            zone = (price - 0.25 * atr, price + 0.25 * atr)
+            zone_src = "prix actuel (déjà en zone d'EMA20 H1)"
+
+    entry = (zone[0] + zone[1]) / 2
+    if bull:
+        swing = h1["swing_low"] if h1["swing_low"] and h1["swing_low"] < zone[0] else zone[0] - atr
+        stop = min(swing, zone[0]) - 0.3 * atr
+        targets = [lv["price"] for lv in levels["resistances"] if lv["price"] > entry]
+    else:
+        swing = h1["swing_high"] if h1["swing_high"] and h1["swing_high"] > zone[1] else zone[1] + atr
+        stop = max(swing, zone[1]) + 0.3 * atr
+        targets = [lv["price"] for lv in levels["supports"] if lv["price"] < entry]
+
+    risk = abs(entry - stop)
+    if risk <= 0:
+        return {"action": "Attendre", "text": "Plan non calculable (risque nul)."}
+    min_target = entry + (1.5 * risk if bull else -1.5 * risk)
+    good = [t for t in targets if (t >= min_target if bull else t <= min_target)]
+    tp1 = good[0] if good else min_target
+    tp2 = entry + (3 * risk if bull else -3 * risk)
+    if (bull and tp2 <= tp1) or (not bull and tp2 >= tp1):
+        tp2 = tp1 + (risk if bull else -risk)
+
+    extended = abs(price - h1["ema20"]) > 1.5 * atr if atr else False
+    rsi_h1 = h1["rsi14"] or 50
+    if (bull and rsi_h1 >= 70) or (not bull and rsi_h1 <= 30) or extended:
+        timing = ("Prix étendu (RSI H1 extrême ou loin de l'EMA20) : ne pas entrer au prix actuel, "
+                  "attendre le retour dans la zone.")
+    else:
+        timing = "Attendre le retour dans la zone puis une confirmation M5/M15."
+
+    trigger = ("clôture M15 haussière dans la zone ou BOS haussier M5" if bull
+               else "clôture M15 baissière dans la zone ou BOS baissier M5")
+    return {
+        "action": "Achat sur repli" if bull else "Vente sur rebond",
+        "zone": [r(zone[0]), r(zone[1])],
+        "zone_source": zone_src,
+        "trigger": trigger,
+        "stop": r(stop),
+        "tp1": r(tp1),
+        "tp2": r(tp2),
+        "rr_tp1": round(abs(tp1 - entry) / risk, 1),
+        "rr_tp2": round(abs(tp2 - entry) / risk, 1),
+        "timing": timing,
+    }
+
+
+def explain(tfs, direction, global_score):
+    """Phrase de synthèse + liste des raisons, en français."""
+    order = list(TIMEFRAMES)
+    with_dir = [tf for tf in order if direction and sign(tfs[tf]["score"]) == direction
+                and abs(tfs[tf]["score"]) >= DIRECTION_THRESHOLD]
+    against = [tf for tf in order if direction and sign(tfs[tf]["score"]) == -direction
+               and abs(tfs[tf]["score"]) >= DIRECTION_THRESHOLD]
+    neutral = [tf for tf in order if tf not in with_dir and tf not in against]
+
+    reasons = [f"{tf} {tfs[tf]['trend'].lower()} ({tfs[tf]['score']:+d}) : " + ", ".join(tfs[tf]["facts"])
+               for tf in order]
+
+    if direction == 0:
+        ups = [tf for tf in order if tfs[tf]["score"] >= DIRECTION_THRESHOLD]
+        downs = [tf for tf in order if tfs[tf]["score"] <= -DIRECTION_THRESHOLD]
+        if ups and downs:
+            summary = (f"Unités de temps en désaccord : {', '.join(ups)} à la hausse, "
+                       f"{', '.join(downs)} à la baisse. Les signaux s'annulent "
+                       f"(score global {global_score:+d}).")
+        else:
+            summary = f"Aucune direction nette (score global {global_score:+d}) : marché en range ou en hésitation."
+        return summary, reasons, {"with": ups, "against": downs, "neutral": neutral}
+
+    word = "hausse" if direction > 0 else "baisse"
+    summary = f"Biais à la {word} porté par {', '.join(with_dir)}."
+    higher = [tf for tf in ("D1", "H4") if tf in against or tf in neutral]
+    if higher:
+        detail = []
+        for tf in higher:
+            t = tfs[tf]
+            pos = "sous" if t["close"] < t["ema200"] else "au-dessus de"
+            detail.append(f"{tf} {t['trend'].lower()} (prix {pos} l'EMA200 à {t['ema200']})")
+        summary += (" Attention : " + " ; ".join(detail) +
+                    ". Le mouvement va contre la tendance de fond, prudence et objectifs courts.")
+    elif against:
+        summary += f" Les petites unités ({', '.join(against)}) corrigent : attendre leur réalignement."
+    return summary, reasons, {"with": with_dir, "against": against, "neutral": neutral}
+
+
+def warnings_for(tfs, market_open, decimals):
+    out = []
+    if not market_open:
+        out.append("Marché fermé : les données ne bougent pas, l'analyse reprendra à la réouverture.")
+    for tf in ("H1", "M15"):
+        r = tfs[tf]["rsi14"]
+        if r is not None and r >= 70:
+            out.append(f"RSI {tf} à {r} : surachat, risque de repli, éviter d'acheter en chasse.")
+        elif r is not None and r <= 30:
+            out.append(f"RSI {tf} à {r} : survente, risque de rebond, éviter de vendre en chasse.")
+    h1 = tfs["H1"]
+    if h1["atr14"] and abs(h1["price"] - h1["ema20"]) > 2 * h1["atr14"]:
+        out.append("Prix à plus de 2 ATR de l'EMA20 H1 : mouvement étendu.")
+    if all((tfs[tf]["adx14"] or 0) < 20 for tf in ("H4", "H1")):
+        out.append("ADX H4 et H1 sous 20 : pas de tendance, privilégier les bornes du range.")
+    for tf in TIMEFRAMES:
+        if not tfs[tf]["ema200_reliable"]:
+            out.append(f"EMA200 {tf} calculée sur peu de bougies ({tfs[tf]['candles_used']}) : à prendre avec recul.")
+    return out
+
+
+def session_now(dt):
+    h = dt.hour
+    if 12 <= h < 16:
+        return "Chevauchement Londres / New York (forte liquidité)"
+    if 7 <= h < 12:
+        return "Session de Londres"
+    if 16 <= h < 21:
+        return "Session de New York"
+    if 0 <= h < 7 or h >= 23:
+        return "Session asiatique (liquidité plus faible)"
+    return "Entre deux sessions (liquidité faible)"
+
+
+def chart_payload(h1):
+    frame = h1["_frame"].tail(CHART_CANDLES)
+    e20, e50, e200, epochs = h1["_ema"]
+    keep = set(frame["epoch"].astype(int))
+    def series(s):
+        return [{"time": int(t), "value": round(float(v), 6)}
+                for t, v in zip(epochs, s) if int(t) in keep and not pd.isna(v)]
+    return {
+        "tf": "H1",
+        "candles": [{"time": int(x.epoch), "open": float(x.open), "high": float(x.high),
+                     "low": float(x.low), "close": float(x.close)} for x in frame.itertuples()],
+        "ema20": series(e20), "ema50": series(e50), "ema200": series(e200),
+    }
+
+
+def analyze_market(api, key, info, now):
+    cfg = MARKETS[key]
+    decimals = decimals_for(info.get("pip_size"))
+    tfs = {}
+    for tf, (seconds, count) in TIMEFRAMES.items():
+        tfs[tf] = analyze_timeframe(tf, api.candles(info["symbol"], seconds, count), seconds, decimals, now)
+
+    global_score = round(sum(TF_WEIGHTS[tf] * tfs[tf]["score"] for tf in TIMEFRAMES))
+    direction = sign(global_score) if abs(global_score) >= DIRECTION_THRESHOLD else 0
+    aligned = sum(1 for tf in TIMEFRAMES
+                  if direction and sign(tfs[tf]["score"]) == direction
+                  and abs(tfs[tf]["score"]) >= DIRECTION_THRESHOLD)
+    htf_against = bool(direction) and any(
+        sign(tfs[tf]["score"]) == -direction and abs(tfs[tf]["score"]) >= 30 for tf in ("D1", "H4"))
+    direction, strength, bias = bias_from(global_score, aligned, len(TIMEFRAMES), htf_against)
+
+    price = tfs["M5"]["price"]
+    levels = collect_levels(tfs, price, tfs["H1"]["atr14"], decimals)
+    summary, reasons, alignment = explain(tfs, direction, global_score)
+    plan = build_plan(direction if strength >= 2 else 0, tfs, levels, price, decimals)
+    if "text" in plan:
+        prefix = ("Biais trop faible pour un plan d'entrée." if direction and strength < 2
+                  else "Pas de direction claire.")
+        plan["text"] = f"{prefix} {plan['text']}".strip()
+    market_open = bool(info.get("open", True)) and not info.get("suspended")
+
+    fvg_up = nearest_fvg(tfs, "haussier", price)
+    fvg_down = nearest_fvg(tfs, "baissier", price)
+    chart = chart_payload(tfs["H1"])
+    for t in tfs.values():
+        t.pop("_frame"); t.pop("_ema")
+
+    return {
+        "key": key,
+        "label": cfg["label"],
+        "emoji": cfg["emoji"],
+        "symbol": info["symbol"],
+        "decimals": decimals,
+        "pip": cfg["pip"],
+        "market_open": market_open,
+        "price": price,
+        "score": int(global_score),
+        "direction": direction,
+        "bias": bias,
+        "strength": strength,
+        "aligned": aligned,
+        "total_tf": len(TIMEFRAMES),
+        "alignment": alignment,
+        "summary": summary,
+        "reasons": reasons,
+        "warnings": warnings_for(tfs, market_open, decimals),
+        "plan": plan,
+        "levels": levels,
+        "fvg": {"haussier": fvg_up, "baissier": fvg_down},
+        "timeframes": tfs,
+        "chart": chart,
+    }
+
 
 def build_report():
     api = DerivMarketData()
-    symbol = api.find_gold_symbol()
-    timeframes = {}
-    for name, seconds in TIMEFRAMES.items():
-        timeframes[name] = summarize(api.candles(symbol, seconds))
-    h4, h1 = timeframes["H4"], timeframes["H1"]
-    if h4["trend"] == h1["trend"] and h1["trend"] in ("Haussière", "Baissière"):
-        bias = h1["trend"]
-        conclusion = "Contexte H4/H1 aligné ; attendre une confirmation sur M15/M5."
-    else:
-        bias = "Mixte / indéterminé"
-        conclusion = "Pas de configuration multi-timeframe suffisamment alignée."
+    now_dt = datetime.now(timezone.utc)
+    now = int(time.time())
+    resolved = api.resolve_markets(MARKETS)
+    markets = {}
+    for key, info in resolved.items():
+        if "error" in info:
+            markets[key] = {"key": key, "label": MARKETS[key]["label"], "error": info["error"]}
+            continue
+        try:
+            markets[key] = analyze_market(api, key, info, now)
+        except Exception as exc:  # un marché en échec ne bloque pas les autres
+            print(f"[Analyse] {key} : échec : {type(exc).__name__}: {exc}")
+            markets[key] = {"key": key, "label": MARKETS[key]["label"], "error": str(exc)}
+    if all("error" in m for m in markets.values()):
+        raise RuntimeError("Aucun marché n'a pu être analysé.")
     return {
-        "created_at": datetime.now(timezone.utc).isoformat(),
-        "symbol": symbol,
-        "bias": bias,
-        "conclusion": conclusion,
-        "timeframes": timeframes,
-        "disclaimer": "Analyse indicative, non validée par backtest. Aucun ordre n'est exécuté."
+        "version": 2,
+        "created_at": now_dt.isoformat(),
+        "session": session_now(now_dt),
+        "markets": markets,
+        "disclaimer": DISCLAIMER,
     }

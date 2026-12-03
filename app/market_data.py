@@ -11,7 +11,22 @@ WS_URL = os.getenv(
     "wss://api.derivws.com/trading/v1/options/ws/public"
 )
 
-OVERRIDE_SYMBOL = os.getenv("DERIV_SYMBOL", "").strip()
+
+
+def parse_overrides():
+    """Symboles imposés : DERIV_SYMBOLS="XAUUSD=frxXAUUSD,EURUSD=frxEURUSD".
+
+    L'ancienne variable DERIV_SYMBOL reste prise en compte pour XAUUSD."""
+    overrides = {}
+    legacy = os.getenv("DERIV_SYMBOL", "").strip()
+    if legacy:
+        overrides["XAUUSD"] = legacy
+    for part in os.getenv("DERIV_SYMBOLS", "").split(","):
+        if "=" in part:
+            key, value = part.split("=", 1)
+            if key.strip() and value.strip():
+                overrides[key.strip().upper()] = value.strip()
+    return overrides
 
 
 class DerivMarketData:
@@ -145,97 +160,76 @@ class DerivMarketData:
             f"Dernière erreur : {last_error}"
         )
 
-    def find_gold_symbol(self):
+    def resolve_markets(self, markets):
+        """Retrouve l'instrument Deriv de chaque marché configuré.
 
-        if OVERRIDE_SYMBOL:
-            print(
-                "[Deriv] Symbole configuré manuellement :",
-                OVERRIDE_SYMBOL
-            )
-            return OVERRIDE_SYMBOL
+        Retourne {clé: {symbol, name, pip_size, open}} ; une clé absente de
+        Deriv est signalée dans le résultat par une entrée `error`."""
+        overrides = parse_overrides()
 
         data = self._request(
             {"active_symbols": "full"},
             "active_symbols"
         )
-
         symbols = data.get("active_symbols", [])
-
-        print(
-            f"[Deriv] Nombre de marchés reçus : {len(symbols)}"
-        )
-
+        print(f"[Deriv] Nombre de marchés reçus : {len(symbols)}")
         if not symbols:
-            raise RuntimeError(
-                "Deriv n'a retourné aucun marché."
-            )
+            raise RuntimeError("Deriv n'a retourné aucun marché.")
 
-        matches = []
-
+        by_symbol = {}
         for item in symbols:
-
             symbol = str(
                 item.get("symbol")
                 or item.get("underlying_symbol")
-                or item.get("symbol_name")
                 or ""
             ).strip()
-
             name = str(
                 item.get("display_name")
                 or item.get("underlying_symbol_name")
-                or item.get("name")
                 or ""
             ).strip()
-
-            normalized_symbol = (
-                symbol.lower().replace("/", "").replace("_", "")
-            )
-
-            normalized_name = (
-                name.lower().replace(" ", "")
-            )
-
-            # Correspondance exacte : Gold/USD ou XAUUSD.
-            # Ne pas sélectionner Gold Basket.
-            exact_match = (
-                normalized_symbol in ("frxxauusd", "xauusd")
-                or normalized_name in ("gold/usd", "goldusd")
-            )
-
-            if exact_match:
-                matches.append({
+            if symbol:
+                by_symbol[symbol] = {
                     "symbol": symbol,
                     "name": name,
-                    "priority": 0
-                })
+                    "pip_size": item.get("pip_size") or item.get("pip"),
+                    "open": bool(item.get("exchange_is_open", 1)),
+                    "suspended": bool(item.get("is_trading_suspended", 0)),
+                }
 
-        print("[Deriv] Marchés Gold/XAU détectés :", matches)
+        resolved = {}
+        for key, cfg in markets.items():
+            found = None
+            wanted = overrides.get(key)
+            if wanted:
+                found = by_symbol.get(wanted) or {
+                    "symbol": wanted, "name": wanted,
+                    "pip_size": None, "open": True, "suspended": False,
+                }
+                print(f"[Deriv] {key} : symbole imposé {wanted}")
+            else:
+                for candidate in cfg["symbols"]:
+                    if candidate in by_symbol:
+                        found = by_symbol[candidate]
+                        break
+                if found is None:
+                    names = {n.replace(" ", "") for n in cfg["names"]}
+                    for item in by_symbol.values():
+                        if item["name"].lower().replace(" ", "") in names:
+                            found = item
+                            break
 
-        if not matches:
+            if found is None:
+                resolved[key] = {"error": f"{key} introuvable dans les marchés Deriv."}
+                print(f"[Deriv] {key} introuvable.")
+            else:
+                resolved[key] = found
+                state = "ouvert" if found["open"] else "fermé"
+                print(f"[Deriv] {key} -> {found['symbol']} ({found['name']}, marché {state})")
 
-            print("[Deriv] Diagnostic des marchés reçus :")
+        return resolved
 
-            for item in symbols:
-                print(json.dumps(item, ensure_ascii=False))
-
-            raise RuntimeError(
-                "XAUUSD introuvable dans les marchés Deriv. "
-                "Consulte les objets affichés dans les logs."
-            )
-
-        matches.sort(key=lambda item: item["priority"])
-
-        selected = matches[0]
-
-        print(
-            "[Deriv] Symbole XAUUSD sélectionné : "
-            f"{selected['symbol']} ({selected['name']})"
-        )
-
-        return selected["symbol"]
-
-    def candles(self, symbol, granularity, count=250):
+    def candles(self, symbol, granularity, count=1000):
 
         allowed_granularities = {
             60, 120, 180, 300, 600, 900,

@@ -1,6 +1,6 @@
-# XAUUSD Analysis Bot — GitHub Actions (gratuit)
+# XAUUSD & EURUSD Analysis Bot — GitHub Actions (gratuit)
 
-Ce projet exécute une analyse XAUUSD chaque heure avec GitHub Actions et envoie le rapport sur Telegram. Il ne passe **aucun ordre** et ne demande aucun identifiant de compte Deriv.
+Ce projet exécute une analyse multi-timeframe de XAUUSD et EURUSD chaque heure avec GitHub Actions et envoie le rapport sur Telegram. Il ne passe **aucun ordre** et ne demande aucun identifiant de compte Deriv.
 
 ## Important : confidentialité du dashboard
 Pour avoir un dashboard GitHub Pages gratuit et accessible partout, le dépôt doit être **public** avec GitHub Free. Les fichiers `docs/data/latest.json` et `history.json` sont donc publics : n'y ajoute jamais d'information personnelle, de solde ou de données de compte. Les tokens Telegram restent dans GitHub Actions Secrets et ne sont pas publiés.
@@ -15,7 +15,7 @@ Si tu veux garder le dépôt privé, utilise Telegram uniquement ou accepte les 
    - `TELEGRAM_CHAT_ID` : identifiant de ta conversation Telegram.
 5. Dans **Settings → Pages**, choisis **GitHub Actions** comme source de déploiement.
 6. Dans l'onglet **Actions**, active les workflows si GitHub le demande.
-7. Ouvre **Actions → XAUUSD hourly analysis → Run workflow** pour lancer un premier test.
+7. Ouvre **Actions → XAUUSD & EURUSD hourly analysis → Run workflow** pour lancer un premier test.
 
 ## Telegram
 1. Dans Telegram, ouvre `@BotFather`, lance `/newbot` et copie le token.
@@ -30,16 +30,39 @@ Le workflow s'exécute à la minute 17 de chaque heure UTC (20:17 à Madagascar)
 GitHub Actions est gratuit sur les dépôts publics avec les runners standard. Sur les dépôts privés, les minutes sont soumises aux quotas du forfait. Consulte la documentation GitHub à jour.
 
 ## Données Deriv
-Le projet utilise le WebSocket public Deriv, sans authentification, pour demander les symboles actifs et les bougies historiques. La sélection automatique Gold/XAU doit être vérifiée au premier lancement. Si besoin, ajoute une variable de dépôt `DERIV_SYMBOL` avec le symbole exact confirmé dans le log `Symboles Gold possibles`.
+Le projet utilise le WebSocket public Deriv, sans authentification, pour demander les symboles actifs et les bougies historiques. La sélection automatique Gold/XAU doit être vérifiée au premier lancement. Si besoin, ajoute une variable de dépôt `DERIV_SYMBOLS` (ex. `XAUUSD=frxXAUUSD,EURUSD=frxEURUSD`) pour imposer les symboles affichés dans le log `[Deriv] XAUUSD -> ...`.
+
+Pour ajouter un autre marché, ajoute une entrée dans `MARKETS` (`app/config.py`).
 
 Documentation officielle :
 - https://developers.deriv.com/docs/data/active-symbols/
 - https://developers.deriv.com/docs/data/ticks-history/
 
-## Limites de cette première version
-- EMA 20/50/200, RSI 14, MACD, ATR 14.
-- Détection simplifiée de structure locale et FVG ; ce n'est pas une suite ICT/SMC institutionnelle complète.
-- Pas de niveaux d'entrée, SL ou TP automatiques dans cette version.
-- Les bougies en formation sont exclues des calculs.
+## Méthode d'analyse
+Chaque marché est analysé sur 5 unités de temps (D1, H4, H1, M15, M5), uniquement sur des bougies clôturées.
+
+**Score par unité de temps (−100 à +100)**, somme pondérée de :
+- position du prix et ordre des EMA 20/50/200 (30 %) ;
+- pente de l'EMA 50 rapportée à l'ATR (20 %) ;
+- structure de marché : sommets/creux ascendants ou descendants, BOS, CHoCH (25 %) ;
+- histogramme MACD et son évolution (15 %) ;
+- momentum RSI autour de 50 (10 %).
+
+**Score global** : moyenne pondérée D1 20 %, H4 30 %, H1 25 %, M15 15 %, M5 10 %.
+
+| Score global | Biais |
+|---|---|
+| ≥ 50 et au moins 4 UT sur 5 alignées | fort |
+| ≥ 30 | modéré |
+| ≥ 15 | faible |
+| < 15 | neutre / range |
+
+Si D1 ou H4 va nettement dans le sens opposé (score ≥ 30), le biais perd un niveau : c'est un mouvement contre la tendance de fond. Un plan d'entrée indicatif n'est proposé qu'à partir d'un biais modéré. Il contient une zone (FVG non comblé ou EMA20 H1), une invalidation sous/sur le dernier pivot H1, et des objectifs sur les niveaux suivants avec leur ratio risque/rendement.
+
+Les alertes signalent un RSI extrême, un prix étendu par rapport à l'EMA20, une absence de tendance (ADX < 20) et un marché fermé. Quand tous les marchés sont fermés (week-end), aucune notification n'est envoyée.
+
+## Limites
+- La pondération est un choix d'expert, pas un résultat de backtest : aucune performance n'est garantie.
+- La détection de structure et de FVG reste algorithmique et simplifiée par rapport à une lecture ICT/SMC humaine.
 - Les horaires GitHub Actions ne sont pas garantis à la minute exacte.
 - Une analyse technique ne garantit aucun résultat financier.
