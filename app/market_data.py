@@ -8,6 +8,7 @@ WS_URL = os.getenv(
     "DERIV_WS_URL",
     "wss://api.derivws.com/trading/v1/options/ws/public"
 )
+
 OVERRIDE_SYMBOL = os.getenv("DERIV_SYMBOL", "").strip()
 
 
@@ -20,6 +21,11 @@ class DerivMarketData:
             ws = None
 
             try:
+                print(
+                    f"Connexion Deriv : tentative "
+                    f"{attempt}/{retries}"
+                )
+
                 ws = websocket.create_connection(
                     WS_URL,
                     timeout=timeout
@@ -57,8 +63,9 @@ class DerivMarketData:
 
             except Exception as exc:
                 last_error = exc
+
                 print(
-                    f"Tentative {attempt}/{retries} échouée : {exc}"
+                    f"Erreur tentative {attempt}/{retries} : {exc}"
                 )
 
                 if attempt < retries:
@@ -78,12 +85,19 @@ class DerivMarketData:
         )
 
     def find_gold_symbol(self):
+
         if OVERRIDE_SYMBOL:
-            print("Symbole Gold configuré :", OVERRIDE_SYMBOL)
+            print(
+                "Symbole Gold configuré manuellement :",
+                OVERRIDE_SYMBOL
+            )
             return OVERRIDE_SYMBOL
 
         data = self._request(
-            {"active_symbols": "brief", "req_id": 1},
+            {
+                "active_symbols": "full",
+                "req_id": 1
+            },
             "active_symbols"
         )
 
@@ -91,38 +105,58 @@ class DerivMarketData:
         matches = []
 
         for item in symbols:
-            name = str(item.get("display_name", "")).lower()
-            symbol = str(item.get("symbol", "")).lower()
 
-            if "xau" in symbol or "gold" in name:
-                matches.append(item)
+            symbol = str(
+                item.get("underlying_symbol")
+                or item.get("symbol")
+                or ""
+            )
+
+            name = str(
+                item.get("underlying_symbol_name")
+                or item.get("display_name")
+                or ""
+            )
+
+            if (
+                "xau" in symbol.lower()
+                or "gold" in name.lower()
+            ):
+                matches.append({
+                    "symbol": symbol,
+                    "name": name
+                })
+
+        print("Nombre de symboles reçus :", len(symbols))
+        print("Symboles Gold détectés :", matches)
 
         if not matches:
+
+            print("Exemples de symboles reçus par Deriv :")
+
+            for item in symbols[:20]:
+                print(item)
+
             raise RuntimeError(
-                "Aucun symbole Gold/XAU trouvé chez Deriv."
+                "Aucun symbole Gold/XAU trouvé chez Deriv. "
+                "Consulte les exemples dans les logs GitHub."
             )
 
         matches.sort(
             key=lambda x: (
-                0 if "xauusd" in str(x.get("symbol", "")).lower() else 1,
-                0 if "gold" in str(x.get("display_name", "")).lower() else 1
+                0 if "xauusd" in x["symbol"].lower() else 1,
+                0 if "gold" in x["name"].lower() else 1
             )
         )
 
-        print(
-            "Symboles Gold disponibles :",
-            [
-                {
-                    "symbol": x.get("symbol"),
-                    "display_name": x.get("display_name")
-                }
-                for x in matches[:10]
-            ]
-        )
+        chosen = matches[0]
 
-        return matches[0]["symbol"]
+        print("Symbole Gold sélectionné :", chosen)
+
+        return chosen["symbol"]
 
     def candles(self, symbol, granularity, count=250):
+
         data = self._request(
             {
                 "ticks_history": symbol,
@@ -142,5 +176,10 @@ class DerivMarketData:
                 f"Aucune bougie reçue pour {symbol} "
                 f"({granularity}s)."
             )
+
+        print(
+            f"{len(candles)} bougies reçues "
+            f"pour {symbol}, timeframe {granularity}s."
+        )
 
         return candles
