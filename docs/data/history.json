@@ -1,5 +1,66 @@
 [
   {
+    "created_at": "2026-12-03T10:51:31.584010+00:00",
+    "symbol": "frxXAUUSD",
+    "bias": "Mixte / indéterminé",
+    "conclusion": "Pas de configuration multi-timeframe suffisamment alignée.",
+    "timeframes": {
+      "M5": {
+        "price": 3726.38,
+        "trend": "Haussière",
+        "ema20": 3701.9,
+        "ema50": 3683.02,
+        "ema200": 3665.54,
+        "rsi14": 79.98,
+        "macd": "Haussier",
+        "atr14": 7.16,
+        "structure": "Pas de cassure locale détectée",
+        "fvg": "Aucun FVG récent détecté",
+        "last_completed_candle_epoch": 1796294700
+      },
+      "M15": {
+        "price": 3723.66,
+        "trend": "Haussière",
+        "ema20": 3679.61,
+        "ema50": 3666.64,
+        "ema200": 3643.44,
+        "rsi14": 77.84,
+        "macd": "Haussier",
+        "atr14": 11.89,
+        "structure": "Pas de cassure locale détectée",
+        "fvg": "Aucun FVG récent détecté",
+        "last_completed_candle_epoch": 1796293800
+      },
+      "H1": {
+        "price": 3699.04,
+        "trend": "Haussière",
+        "ema20": 3657.49,
+        "ema50": 3643.33,
+        "ema200": 3616.14,
+        "rsi14": 63.77,
+        "macd": "Haussier",
+        "atr14": 21.6,
+        "structure": "Cassure haussière locale potentielle",
+        "fvg": "Aucun FVG récent détecté",
+        "last_completed_candle_epoch": 1796288400
+      },
+      "H4": {
+        "price": 3664.34,
+        "trend": "Neutre / mixte",
+        "ema20": 3635.04,
+        "ema50": 3646.59,
+        "ema200": 3816.58,
+        "rsi14": 56.63,
+        "macd": "Haussier",
+        "atr14": 37.38,
+        "structure": "Pas de cassure locale détectée",
+        "fvg": "Aucun FVG récent détecté",
+        "last_completed_candle_epoch": 1796270400
+      }
+    },
+    "disclaimer": "Analyse indicative, non validée par backtest. Aucun ordre n'est exécuté."
+  },
+  {
     "created_at": "2026-12-03T10:16:39.886611+00:00",
     "symbol": "frxXAUUSD",
     "bias": "Mixte / indéterminé",
