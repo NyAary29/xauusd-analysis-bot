@@ -1,5 +1,6 @@
 """Mise en forme et envoi du rapport Telegram (HTML)."""
 import os
+from datetime import datetime, timedelta
 from html import escape as _escape
 
 import requests
@@ -12,6 +13,11 @@ MAX_LEN = 4096
 ARROW = {1: "▲", -1: "▼", 0: "▬"}
 
 
+def px(value, decimals):
+    """Prix affiché avec toutes ses décimales (1.08400 et non 1.084)."""
+    return "—" if value is None else f"{float(value):.{decimals}f}"
+
+
 def _arrow(score):
     return ARROW[1 if score >= 15 else -1 if score <= -15 else 0]
 
@@ -20,8 +26,9 @@ def format_market(m):
     if "error" in m:
         return f"<b>{escape(m['label'])}</b>\n⚠️ Analyse indisponible : {escape(m['error'])}"
 
+    d = m["decimals"]
     lines = [
-        f"{m['emoji']} <b>{escape(m['key'])}</b> · {m['price']}"
+        f"{m['emoji']} <b>{escape(m['key'])}</b> · {px(m['price'], d)}"
         + ("" if m["market_open"] else " · 🔒 marché fermé"),
         f"Biais : <b>{escape(m['bias'])}</b> (score {m['score']:+d}/100, "
         f"{m['aligned']}/{m['total_tf']} UT alignées)",
@@ -35,17 +42,20 @@ def format_market(m):
     if "zone" in plan:
         lines += [
             f"🎯 <b>{escape(plan['action'])}</b> (indicatif)",
-            f"Zone : {plan['zone'][0]} – {plan['zone'][1]} ({escape(plan['zone_source'])})",
+            f"Zone : {px(plan['zone'][0], d)} – {px(plan['zone'][1], d)} ({escape(plan['zone_source'])})",
             f"Déclencheur : {escape(plan['trigger'])}",
-            f"Invalidation : {plan['stop']}",
-            f"Objectifs : {plan['tp1']} (R {plan['rr_tp1']}) · {plan['tp2']} (R {plan['rr_tp2']})",
+            f"Invalidation : {px(plan['stop'], d)}",
+            f"Objectifs : {px(plan['tp1'], d)} (R {plan['rr_tp1']}) · {px(plan['tp2'], d)} (R {plan['rr_tp2']})",
             f"⏱ {escape(plan['timing'])}",
         ]
     else:
         lines.append(f"🎯 <b>{escape(plan['action'])}</b> : {escape(plan['text'])}")
 
-    res = ", ".join(str(lv["price"]) for lv in m["levels"]["resistances"]) or "—"
-    sup = ", ".join(str(lv["price"]) for lv in m["levels"]["supports"]) or "—"
+    if m.get("signal_status"):
+        lines.append(f"🔔 Signal : {escape(m['signal_status'])}")
+
+    res = ", ".join(px(lv["price"], d) for lv in m["levels"]["resistances"]) or "—"
+    sup = ", ".join(px(lv["price"], d) for lv in m["levels"]["supports"]) or "—"
     lines += ["", f"🔺 Résistances : {res}", f"🔻 Supports : {sup}"]
 
     if m["warnings"]:
@@ -68,21 +78,79 @@ def format_report(report, dashboard_url=""):
     return [f"{header}\n\n{b}\n\n{footer}"[:MAX_LEN] for b in blocks]
 
 
-def send_report(report):
-    """Envoie le rapport. Retourne None si Telegram n'est pas configuré,
+MG_OFFSET = timedelta(hours=3)  # Madagascar = UTC+3
+
+
+def mg_time(iso_str, with_date=True):
+    dt = datetime.fromisoformat(iso_str) + MG_OFFSET
+    return dt.strftime("%d/%m/%Y %H:%M" if with_date else "%H:%M")
+
+
+def _dist(s, a, b):
+    """Écart entre deux prix, en points et en pips."""
+    diff = abs(a - b)
+    pip = s.get("pip")
+    txt = f"{diff:.{s['decimals']}f}"
+    return f"{txt} soit {diff / pip:.0f} pips" if pip else txt
+
+
+def format_signal(s):
+    icon = "🟢" if s["direction"] > 0 else "🔴"
+    d = s["decimals"]
+    return "\n".join([
+        f"🚨 <b>SIGNAL {s['side']} · {escape(s['market'])}</b> {icon}",
+        "",
+        f"💰 <b>Prix d'entrée : {px(s['entry'], d)}</b> (au marché)",
+        f"🕒 Exécution : <b>{mg_time(s['created_at'])}</b> (heure de Madagascar)",
+        f"⌛ Valable jusqu'à {mg_time(s['valid_until'], False)} : au-delà, ne pas courir après le prix",
+        "",
+        f"🛑 <b>SL : {px(s['sl'], d)}</b> ({_dist(s, s['entry'], s['sl'])})",
+        f"🎯 <b>TP1 : {px(s['tp1'], d)}</b> ({s['rr1']} R) · fermer 50 % et monter le SL à l'entrée",
+        f"🎯 <b>TP2 : {px(s['tp2'], d)}</b> ({s['rr2']} R)",
+        "",
+        f"📌 Confirmation : {escape(s['confirmation'])}",
+        f"📊 Biais : {escape(s['bias'])} (score {s['score']:+d}) · zone {px(s['zone'][0], d)} – {px(s['zone'][1], d)}",
+        "",
+        "<i>Signal automatique et indicatif, pas un conseil en investissement. "
+        "Risque conseillé : 1 % maximum du capital par trade.</i>",
+    ])
+
+
+EVENT_TEXT = {
+    "tp1": "🎯 TP1 atteint : sécurise 50 % et remonte le SL au prix d'entrée.",
+    "tp2": "🏆 TP2 atteint : trade terminé.",
+    "be": "↩️ Retour au prix d'entrée après le TP1 : trade terminé sans perte sur le reste.",
+    "sl": "🛑 Stop loss touché : trade terminé.",
+    "timeout": "⏹ Trade ouvert depuis 72 h : clôturé au prix du marché.",
+}
+
+
+def format_event(s, event):
+    lines = [
+        f"{s['emoji']} <b>Suivi {s['side'].lower()} {escape(s['market'])}</b> "
+        f"(entrée {px(s['entry'], s['decimals'])} le {mg_time(s['created_at'])})",
+        EVENT_TEXT[event],
+    ]
+    if s.get("result_r") is not None:
+        lines.append(f"Résultat : <b>{s['result_r']:+} R</b>")
+    return "\n".join(lines)
+
+
+def send_texts(texts):
+    """Envoie des messages. Retourne None si Telegram n'est pas configuré,
     sinon True/False selon le succès de tous les envois."""
     token = os.getenv("TELEGRAM_BOT_TOKEN", "").strip()
     chat_id = os.getenv("TELEGRAM_CHAT_ID", "").strip()
     if not token or not chat_id:
-        print("Telegram non configuré : rapport généré sans notification.")
+        print("Telegram non configuré : aucun message envoyé.")
         return None
 
     ok = True
-    for text in format_report(report, os.getenv("DASHBOARD_URL", "").strip()):
+    for text in texts:
         try:
             response = requests.post(
                 f"https://api.telegram.org/bot{token}/sendMessage",
-                json={"chat_id": chat_id, "text": text, "parse_mode": "HTML",
+                json={"chat_id": chat_id, "text": text[:MAX_LEN], "parse_mode": "HTML",
                       "disable_web_page_preview": True},
                 timeout=20,
             )

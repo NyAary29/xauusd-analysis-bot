@@ -1,13 +1,39 @@
+"""Un passage du bot : analyse, signaux, suivi, rapport horaire et données du dashboard.
+
+Le workflow tourne toutes les 15 minutes. Les signaux et leur suivi sont
+envoyés dès qu'ils apparaissent ; le rapport complet n'est envoyé qu'une fois
+par heure (ou à chaque lancement manuel, FORCE_REPORT=true).
+"""
 import json
+import os
+import time
+from datetime import datetime
 from pathlib import Path
 
+from . import signals as sig
 from .analysis import build_report
 from .config import HISTORY_SIZE
-from .telegram import send_report
+from .telegram import format_event, format_report, format_signal, send_texts
 
 OUT = Path("docs/data")
 LATEST = OUT / "latest.json"
 HISTORY = OUT / "history.json"
+SIGNALS = OUT / "signals.json"
+REPORT_EVERY_MIN = 55
+
+
+def read_json(path, default):
+    if not path.exists():
+        return default
+    try:
+        return json.loads(path.read_text(encoding="utf-8"))
+    except (ValueError, OSError):
+        return default
+
+
+def write_json(path, data, compact=False):
+    kwargs = {"separators": (",", ":")} if compact else {"indent": 1}
+    path.write_text(json.dumps(data, ensure_ascii=False, **kwargs), encoding="utf-8")
 
 
 def history_entry(report):
@@ -24,33 +50,63 @@ def history_entry(report):
     }
 
 
-def load_history():
-    if not HISTORY.exists():
-        return []
-    try:
-        data = json.loads(HISTORY.read_text(encoding="utf-8"))
-    except (ValueError, OSError):
-        return []
-    # Les entrées de l'ancien format (XAUUSD seul) sont abandonnées.
-    return [h for h in data if isinstance(h, dict) and "markets" in h]
+def report_is_due(state, now):
+    if os.getenv("FORCE_REPORT", "").lower() == "true":
+        return True
+    last = state.get("last_report_at")
+    if not last:
+        return True
+    return now - datetime.fromisoformat(last).timestamp() >= REPORT_EVERY_MIN * 60
 
 
 def main():
     OUT.mkdir(parents=True, exist_ok=True)
+    now = int(time.time())
     report = build_report()
-    LATEST.write_text(json.dumps(report, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
 
-    history = load_history()
-    history.insert(0, history_entry(report))
-    HISTORY.write_text(json.dumps(history[:HISTORY_SIZE], ensure_ascii=False, indent=1), encoding="utf-8")
+    state = read_json(SIGNALS, {})
+    signals = state.get("signals", [])
+    messages = []
 
-    markets = report["markets"].values()
-    if not any(m.get("market_open") for m in markets):
-        print("[Telegram] Tous les marchés sont fermés : pas de notification.")
-        sent = None
-    else:
-        sent = send_report(report)
+    # 1) Suivi des signaux ouverts, puis détection de nouveaux signaux.
+    for key, m in report["markets"].items():
+        m5 = m.pop("_m5", None)
+        if "error" in m:
+            continue
+        for s in signals:
+            if s["market"] == key and s["status"] in sig.OPEN_STATES and m5 is not None:
+                for event in sig.track(s, m5, now):
+                    print(f"[Signal] {s['id']} : {event}")
+                    messages.append(format_event(s, event))
+        new, status = sig.detect(m, now, signals)
+        m["signal_status"] = status
+        if new:
+            print(f"[Signal] Nouveau signal {new['side']} {key} à {new['entry']}")
+            signals.insert(0, new)
+            messages.insert(0, format_signal(new))
+        else:
+            print(f"[Signal] {key} : {status}")
 
+    # 2) Rapport complet et historique : une fois par heure.
+    due = report_is_due(state, now)
+    any_open = any(m.get("market_open") for m in report["markets"].values())
+    if due:
+        history = [h for h in read_json(HISTORY, []) if isinstance(h, dict) and "markets" in h]
+        history.insert(0, history_entry(report))
+        write_json(HISTORY, history[:HISTORY_SIZE])
+        state["last_report_at"] = report["created_at"]
+        if any_open:
+            messages += format_report(report, os.getenv("DASHBOARD_URL", "").strip())
+        else:
+            print("[Telegram] Tous les marchés sont fermés : pas de rapport.")
+
+    signals = sig.trim(signals)
+    state["signals"] = signals
+    state["stats"] = sig.stats(signals)
+    write_json(SIGNALS, state)
+    write_json(LATEST, report, compact=True)
+
+    sent = send_texts(messages) if messages else None
     print(json.dumps({k: m.get("bias", m.get("error")) for k, m in report["markets"].items()},
                      ensure_ascii=False))
     if sent is False:

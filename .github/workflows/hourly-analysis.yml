@@ -2,8 +2,9 @@ name: XAUUSD & EURUSD hourly analysis
 
 on:
   schedule:
-    # Every hour at minute 17 UTC (20:17 in Madagascar); avoid the top of the hour.
-    - cron: "17 * * * *"
+    # Toutes les 15 minutes, décalé de l'heure pile (moins de retards GitHub).
+    # Signaux et suivi : à chaque passage ; rapport complet : une fois par heure.
+    - cron: "7,22,37,52 * * * *"
   workflow_dispatch:
 
 permissions:
@@ -42,13 +43,15 @@ jobs:
           DERIV_SYMBOLS: ${{ vars.DERIV_SYMBOLS }}
           DASHBOARD_URL: https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}/
           DERIV_WS_URL: wss://api.derivws.com/trading/v1/options/ws/public
+          # Un lancement manuel envoie toujours le rapport complet.
+          FORCE_REPORT: ${{ github.event_name == 'workflow_dispatch' }}
         run: python -m app.run_once
 
       - name: Commit latest public dashboard data
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add docs/data/latest.json docs/data/history.json
+          git add docs/data/latest.json docs/data/history.json docs/data/signals.json
           git diff --cached --quiet || git commit -m "Update market analysis data"
           # Intègre un éventuel commit poussé entre-temps avant de publier.
           git pull --rebase origin main

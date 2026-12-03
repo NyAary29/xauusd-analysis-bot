@@ -1,6 +1,6 @@
 # XAUUSD & EURUSD Analysis Bot — GitHub Actions (gratuit)
 
-Ce projet exécute une analyse multi-timeframe de XAUUSD et EURUSD chaque heure avec GitHub Actions et envoie le rapport sur Telegram. Il ne passe **aucun ordre** et ne demande aucun identifiant de compte Deriv.
+Ce projet exécute une analyse multi-timeframe de XAUUSD et EURUSD chaque heure avec GitHub Actions, envoie le rapport sur Telegram et alerte dès qu'un signal d'entrée se confirme (vérification toutes les 15 minutes). Il ne passe **aucun ordre** et ne demande aucun identifiant de compte Deriv.
 
 ## Important : confidentialité du dashboard
 Pour avoir un dashboard GitHub Pages gratuit et accessible partout, le dépôt doit être **public** avec GitHub Free. Les fichiers `docs/data/latest.json` et `history.json` sont donc publics : n'y ajoute jamais d'information personnelle, de solde ou de données de compte. Les tokens Telegram restent dans GitHub Actions Secrets et ne sont pas publiés.
@@ -61,7 +61,21 @@ Si D1 ou H4 va nettement dans le sens opposé (score ≥ 30), le biais perd un n
 
 Les alertes signalent un RSI extrême, un prix étendu par rapport à l'EMA20, une absence de tendance (ADX < 20) et un marché fermé. Quand tous les marchés sont fermés (week-end), aucune notification n'est envoyée.
 
+## Signaux d'entrée
+Le workflow tourne toutes les 15 minutes. Un signal est envoyé sur Telegram quand, pour un marché au biais au moins modéré :
+1. le prix revient dans la zone du plan (sur l'une des 4 dernières bougies M15) ;
+2. une confirmation apparaît : bougie M15 clôturée dans le sens du biais, ou BOS/CHoCH en M5 ;
+3. le prix n'a pas dépassé l'invalidation et le TP1 rapporte au moins 1,2 R.
+
+Le message donne le sens (achat/vente), le prix d'entrée, l'heure d'exécution (heure de Madagascar) et une validité de 30 minutes, le SL (au moins 0,75 ATR H1) et deux objectifs avec leur ratio risque/rendement.
+
+Le bot n'envoie qu'un signal à la fois par marché, puis attend 2 h après sa clôture. Il suit ensuite chaque signal sur les bougies M5 et envoie un message quand le TP1 est atteint (stop remonté à l'entrée), puis au TP2, au retour à l'entrée ou au SL. Si le SL et le TP1 sont touchés dans la même bougie M5, c'est le SL qui est retenu. Le résultat en R suppose 50 % de la position fermée au TP1. Les signaux et leur bilan sont dans `docs/data/signals.json` et sur le dashboard.
+
+Le rapport complet reste envoyé une fois par heure, et à chaque lancement manuel.
+
 ## Limites
+- Les signaux sont indicatifs : vérifie toujours le prix sur ta plateforme avant d'entrer et ne risque pas plus de 1 % du capital par trade.
+- GitHub peut retarder les exécutions programmées de plusieurs minutes : un signal peut arriver avec un peu de retard.
 - La pondération est un choix d'expert, pas un résultat de backtest : aucune performance n'est garantie.
 - La détection de structure et de FVG reste algorithmique et simplifiée par rapport à une lecture ICT/SMC humaine.
 - Les horaires GitHub Actions ne sont pas garantis à la minute exacte.

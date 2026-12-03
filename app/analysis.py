@@ -156,6 +156,11 @@ def analyze_timeframe(tf, rows, granularity, decimals, now):
         "last_completed_candle_epoch": int(done["epoch"].iloc[-1]),
         "candles_used": int(len(done)),
         "stale": now - (int(done["epoch"].iloc[-1]) + granularity) > 3 * granularity,
+        "recent": [
+            {"epoch": int(x.epoch), "open": rnd(x.open), "high": rnd(x.high),
+             "low": rnd(x.low), "close": rnd(x.close)}
+            for x in done.tail(4).itertuples()
+        ],
         "_frame": df,  # retiré avant publication
         "_ema": (e20, e50, e200, done["epoch"]),
     }
@@ -275,6 +280,10 @@ def build_plan(direction, tfs, levels, price, decimals):
         stop = max(swing, zone[1]) + 0.3 * atr
         targets = [lv["price"] for lv in levels["supports"] if lv["price"] < entry]
 
+    # Stop trop serré = sorti par le bruit : distance minimale de 0,75 ATR H1.
+    min_risk = 0.75 * atr
+    if abs(entry - stop) < min_risk:
+        stop = entry - min_risk if bull else entry + min_risk
     risk = abs(entry - stop)
     if risk <= 0:
         return {"action": "Attendre", "text": "Plan non calculable (risque nul)."}
@@ -426,6 +435,7 @@ def analyze_market(api, key, info, now):
     fvg_up = nearest_fvg(tfs, "haussier", price)
     fvg_down = nearest_fvg(tfs, "baissier", price)
     chart = chart_payload(tfs["H1"])
+    m5_frame = tfs["M5"]["_frame"]
     for t in tfs.values():
         t.pop("_frame"); t.pop("_ema")
 
@@ -453,6 +463,7 @@ def analyze_market(api, key, info, now):
         "fvg": {"haussier": fvg_up, "baissier": fvg_down},
         "timeframes": tfs,
         "chart": chart,
+        "_m5": m5_frame,  # bougies M5 pour le suivi des signaux, retiré avant publication
     }
 
 
