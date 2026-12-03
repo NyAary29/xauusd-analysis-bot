@@ -19,8 +19,13 @@ class DerivMarketData:
     def __init__(self):
         self.request_ids = itertools.count(100)
 
-    def _request(self, payload, expected_types, timeout=45, retries=3):
-
+    def _request(
+        self,
+        payload,
+        expected_types,
+        timeout=45,
+        retries=3
+    ):
         if isinstance(expected_types, str):
             expected_types = {expected_types}
         else:
@@ -38,8 +43,8 @@ class DerivMarketData:
 
             try:
                 print(
-                    f"[Deriv] Connexion : tentative "
-                    f"{attempt}/{retries}"
+                    f"[Deriv] Requête {expected_types}, "
+                    f"tentative {attempt}/{retries}"
                 )
 
                 ws = websocket.create_connection(
@@ -75,7 +80,6 @@ class DerivMarketData:
 
                     if data.get("error"):
                         error = data["error"]
-
                         raise RuntimeError(
                             error.get("message", str(error))
                         )
@@ -88,16 +92,17 @@ class DerivMarketData:
                         f"req_id={response_id}"
                     )
 
-                    # Ignorer les réponses d'une autre requête.
-                    if response_id is not None and response_id != req_id:
+                    if (
+                        response_id is not None
+                        and response_id != req_id
+                    ):
                         continue
 
-                    # Accepter les types réellement renvoyés par Deriv.
                     if response_type in expected_types:
                         return data
 
-                    # Certaines réponses historiques exposent directement
-                    # les données sans msg_type "history".
+                    # La réponse historique Deriv peut être de type
+                    # candles et contenir directement le tableau OHLC.
                     if (
                         "candles" in expected_types
                         and isinstance(data.get("candles"), list)
@@ -106,11 +111,10 @@ class DerivMarketData:
 
                     if response_id == req_id:
                         raise RuntimeError(
-                            f"Type de réponse inattendu : {response_type}. "
-                            f"Types attendus : {expected_types}"
+                            f"Type de réponse inattendu : "
+                            f"{response_type}. "
+                            f"Attendu : {expected_types}"
                         )
-
-                raise TimeoutError("Aucune réponse valide reçue.")
 
             except Exception as exc:
 
@@ -122,7 +126,11 @@ class DerivMarketData:
                 )
 
                 if attempt < retries:
-                    time.sleep(attempt * 3)
+                    wait = attempt * 3
+                    print(
+                        f"[Deriv] Nouvelle tentative dans {wait}s."
+                    )
+                    time.sleep(wait)
 
             finally:
 
@@ -133,7 +141,7 @@ class DerivMarketData:
                         pass
 
         raise RuntimeError(
-            f"Requête Deriv impossible après {retries} tentatives. "
+            f"Échec de la requête Deriv après {retries} tentatives. "
             f"Dernière erreur : {last_error}"
         )
 
@@ -141,7 +149,7 @@ class DerivMarketData:
 
         if OVERRIDE_SYMBOL:
             print(
-                "[Deriv] Symbole configuré :",
+                "[Deriv] Symbole configuré manuellement :",
                 OVERRIDE_SYMBOL
             )
             return OVERRIDE_SYMBOL
@@ -153,46 +161,67 @@ class DerivMarketData:
 
         symbols = data.get("active_symbols", [])
 
+        print(
+            f"[Deriv] Nombre de marchés reçus : {len(symbols)}"
+        )
+
         if not symbols:
             raise RuntimeError(
-                "Aucun symbole reçu depuis Deriv."
+                "Deriv n'a retourné aucun marché."
             )
 
         matches = []
 
         for item in symbols:
 
-            symbol = str(item.get("symbol", ""))
-            name = str(item.get("display_name", ""))
+            symbol = str(
+                item.get("symbol")
+                or item.get("underlying_symbol")
+                or item.get("symbol_name")
+                or ""
+            ).strip()
 
-            # Sélection stricte de l'or contre dollar.
-            if symbol.lower() == "frxxauusd":
+            name = str(
+                item.get("display_name")
+                or item.get("underlying_symbol_name")
+                or item.get("name")
+                or ""
+            ).strip()
+
+            normalized_symbol = (
+                symbol.lower().replace("/", "").replace("_", "")
+            )
+
+            normalized_name = (
+                name.lower().replace(" ", "")
+            )
+
+            # Correspondance exacte : Gold/USD ou XAUUSD.
+            # Ne pas sélectionner Gold Basket.
+            exact_match = (
+                normalized_symbol in ("frxxauusd", "xauusd")
+                or normalized_name in ("gold/usd", "goldusd")
+            )
+
+            if exact_match:
                 matches.append({
                     "symbol": symbol,
                     "name": name,
                     "priority": 0
                 })
 
-            elif (
-                symbol.lower() == "xauusd"
-                or (
-                    "xau" in symbol.lower()
-                    and "usd" in symbol.lower()
-                )
-            ):
-                matches.append({
-                    "symbol": symbol,
-                    "name": name,
-                    "priority": 1
-                })
-
-        print(
-            f"[Deriv] Nombre de marchés reçus : {len(symbols)}"
-        )
+        print("[Deriv] Marchés Gold/XAU détectés :", matches)
 
         if not matches:
+
+            print("[Deriv] Diagnostic des marchés reçus :")
+
+            for item in symbols:
+                print(json.dumps(item, ensure_ascii=False))
+
             raise RuntimeError(
-                "Le symbole XAUUSD est introuvable chez Deriv."
+                "XAUUSD introuvable dans les marchés Deriv. "
+                "Consulte les objets affichés dans les logs."
             )
 
         matches.sort(key=lambda item: item["priority"])
@@ -200,31 +229,32 @@ class DerivMarketData:
         selected = matches[0]
 
         print(
-            "[Deriv] Symbole XAUUSD sélectionné :",
-            selected["symbol"],
-            selected["name"]
+            "[Deriv] Symbole XAUUSD sélectionné : "
+            f"{selected['symbol']} ({selected['name']})"
         )
 
         return selected["symbol"]
 
     def candles(self, symbol, granularity, count=250):
 
-        if not 1 <= count <= 5000:
-            raise ValueError(
-                "Le nombre de bougies doit être compris entre 1 et 5000."
-            )
-
-        if granularity not in {
+        allowed_granularities = {
             60, 120, 180, 300, 600, 900,
             1800, 3600, 7200, 14400, 28800, 86400
-        }:
+        }
+
+        if granularity not in allowed_granularities:
             raise ValueError(
-                f"Timeframe non valide : {granularity}"
+                f"Timeframe non supporté : {granularity}"
+            )
+
+        if not 1 <= count <= 5000:
+            raise ValueError(
+                "Le nombre de bougies doit être entre 1 et 5000."
             )
 
         print(
-            f"[Deriv] Demande de {count} bougies : "
-            f"{symbol}, timeframe {granularity}s"
+            f"[Deriv] Récupération de {count} bougies "
+            f"pour {symbol}, timeframe={granularity}s"
         )
 
         data = self._request(
@@ -247,36 +277,57 @@ class DerivMarketData:
                 f"Aucune bougie reçue pour {symbol}."
             )
 
-        # Vérification des données OHLC.
-        required_fields = {"open", "high", "low", "close", "epoch"}
+        required_fields = {
+            "open", "high", "low", "close", "epoch"
+        }
 
         valid_candles = []
 
         for candle in candles:
 
+            if not isinstance(candle, dict):
+                continue
+
             if not required_fields.issubset(candle.keys()):
                 continue
 
             try:
-                o = float(candle["open"])
-                h = float(candle["high"])
-                l = float(candle["low"])
-                c = float(candle["close"])
+                open_price = float(candle["open"])
+                high_price = float(candle["high"])
+                low_price = float(candle["low"])
+                close_price = float(candle["close"])
                 epoch = int(candle["epoch"])
 
-                if (
-                    min(o, h, l, c) <= 0
-                    or h < max(o, c, l)
-                    or l > min(o, c, h)
-                    or epoch <= 0
+                if min(
+                    open_price,
+                    high_price,
+                    low_price,
+                    close_price
+                ) <= 0:
+                    continue
+
+                if high_price < max(
+                    open_price,
+                    close_price,
+                    low_price
                 ):
                     continue
 
+                if low_price > min(
+                    open_price,
+                    close_price,
+                    high_price
+                ):
+                    continue
+
+                if epoch <= 0:
+                    continue
+
                 valid_candles.append({
-                    "open": o,
-                    "high": h,
-                    "low": l,
-                    "close": c,
+                    "open": open_price,
+                    "high": high_price,
+                    "low": low_price,
+                    "close": close_price,
                     "epoch": epoch
                 })
 
@@ -285,15 +336,16 @@ class DerivMarketData:
 
         if not valid_candles:
             raise RuntimeError(
-                f"Les bougies reçues pour {symbol} "
-                "ne contiennent aucune donnée OHLC valide."
+                f"Aucune bougie OHLC valide pour {symbol}."
             )
 
-        valid_candles.sort(key=lambda candle: candle["epoch"])
+        valid_candles.sort(
+            key=lambda candle: candle["epoch"]
+        )
 
         print(
             f"[Deriv] SUCCÈS : {len(valid_candles)} "
-            f"bougies OHLC valides pour {symbol}."
+            f"bougies valides pour {symbol}."
         )
 
         return valid_candles
