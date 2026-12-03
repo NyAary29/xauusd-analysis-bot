@@ -50,6 +50,11 @@ jobs:
           git diff --cached --quiet || git commit -m "Update XAUUSD analysis data"
           git push
 
+      - name: Upload dashboard
+        uses: actions/upload-pages-artifact@v5
+        with:
+          path: docs
+
   deploy-dashboard:
     needs: analyze
     runs-on: ubuntu-latest
@@ -60,14 +65,6 @@ jobs:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
-      - name: Checkout latest report
-        uses: actions/checkout@v7
-        with:
-          ref: main
-      - name: Upload dashboard
-        uses: actions/upload-pages-artifact@v5
-        with:
-          path: docs
       - name: Deploy dashboard to GitHub Pages
         id: deployment
         uses: actions/deploy-pages@v5
