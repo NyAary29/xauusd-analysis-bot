@@ -208,7 +208,7 @@ function renderSignals() {
   $('sig-open').innerHTML = open.length ? open.map(s => `
     <div class="card sigcard signal-live">
       <div class="row" style="display:flex;justify-content:space-between;gap:8px">
-        <strong class="${s.direction > 0 ? 'bull' : 'bear'}">${s.direction > 0 ? '▲' : '▼'} ${esc(s.side)} ${esc(s.market)}</strong>
+        <strong class="${s.direction > 0 ? 'bull' : 'bear'}">${s.direction > 0 ? '▲' : '▼'} ${esc(s.side)} ${esc(s.market)}${s.kind === 'range' ? ' <span class="muted small">↔️ range</span>' : ''}</strong>
         <span class="pill">${esc(s.status_label)}</span></div>
       <div class="muted small">Émis le ${esc(fmtTime(s.created_at))} · valable jusqu'à ${esc(fmtTime(s.valid_until))}</div>
       <dl>
@@ -290,6 +290,10 @@ function renderChart(m) {
   const line = (price, color, title, style = 2) => price != null && candles.createPriceLine({price, color, lineWidth: 1, lineStyle: style, axisLabelVisible: true, title});
   m.levels.resistances.forEach(l => line(l.price, css('--bear'), 'R'));
   m.levels.supports.forEach(l => line(l.price, css('--bull'), 'S'));
+  if (m.plan.range) {
+    line(m.plan.range[1], css('--warn'), 'Haut du range', 1); line(m.plan.range[0], css('--warn'), 'Bas du range', 1);
+    line(m.plan.mid, css('--muted'), 'Milieu', 1);
+  }
   if (m.plan.zone) {
     line(m.plan.zone[0], css('--warn'), 'Zone', 1); line(m.plan.zone[1], css('--warn'), 'Zone', 1);
     line(m.plan.stop, css('--warn'), 'Invalidation', 1);

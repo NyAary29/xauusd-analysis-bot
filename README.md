@@ -178,6 +178,8 @@ Les règles des signaux sont regroupées dans `STRATEGY` (`app/config.py`) et le
 
 Ce résultat invite aussi à la prudence sur l'or et l'EUR/USD : les règles ont été choisies sur ces deux marchés, et elles ne gagnent pas ailleurs. Le suivi des signaux en direct dira si leur avantage est réel.
 
+**Stratégie range testée (décembre 2026, 180 jours)** : vendre sur une bougie de rejet en haut du range des 48 dernières bougies H1, acheter en bas, quand l'ADX H1 est sous 20 et l'ADX H4 sous 25. Résultats : or −10,0 R (16 trades, 12 % gagnants), EUR/USD −8,3 R, GBP/USD −2,1 R, AUD/USD −5,6 R, GBP/JPY −4,0 R, USD/JPY +6,7 R, EUR/JPY +29,8 R (presque entièrement sur la seconde moitié). Perdante sur la plupart des marchés : elle reste désactivée (`range_enabled` dans `STRATEGY`). Sur ces marchés, les bords de range cassent plus souvent qu'ils ne rejettent.
+
 Limites du backtest : Deriv ne fournit qu'un an d'historique en D1, donc l'EMA200 D1 est calculée sur moins de bougies au début de la période ; le spread réel varie (il s'élargit pendant les annonces) ; quelques mois de données donnent une estimation, pas une garantie.
 
 ## Limites

@@ -104,3 +104,28 @@ def test_value_per_001_non_usd_quote():
 def test_news_currencies_per_market():
     assert news.CURRENCIES["XAUUSD"] == {"USD"}
     assert news.CURRENCIES["GBPJPY"] == {"GBP", "JPY"}
+
+
+def _range_market(last, prev):
+    return {
+        "key": "EURUSD", "label": "EUR/USD", "decimals": 5, "pip": 0.0001, "market_open": True,
+        "price": last["close"], "score": 0, "direction": 0, "strength": 0, "bias": "Neutre / range",
+        "plan": {"kind": "range", "range": [1.0800, 1.0900], "sell_zone": [1.0880, 1.0900],
+                 "buy_zone": [1.0800, 1.0820], "mid": 1.0850},
+        "timeframes": {"M15": {"atr14": 0.0010, "recent": [prev, last]},
+                       "M5": {"structure_event": None}, "H1": {"atr14": 0.0020}},
+    }
+
+
+def test_range_sell_on_rejection_at_top():
+    prev = {"open": 1.0886, "high": 1.0895, "low": 1.0884, "close": 1.0893}
+    last = {"open": 1.0893, "high": 1.0899, "low": 1.0884, "close": 1.0885}  # englobante baissière
+    s, status = sig.detect(_range_market(last, prev), 10_000, [])
+    assert s and s["side"] == "VENTE" and s["kind"] == "range", status
+    assert s["sl"] > 1.0900 and s["tp1"] == 1.0850
+
+
+def test_range_waits_in_the_middle():
+    c = {"open": 1.0850, "high": 1.0855, "low": 1.0845, "close": 1.0852}
+    s, status = sig.detect(_range_market(c, c), 10_000, [])
+    assert s is None and "attente d'un bord" in status

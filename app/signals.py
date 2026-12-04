@@ -91,34 +91,46 @@ def confirmation(m, bull, zlo, zhi, mode):
     return reasons
 
 
+def _blocked(m, now, signals, p):
+    """Raison commune d'interdire un nouveau signal sur ce marché, sinon None."""
+    key = m["key"]
+    for s in signals:
+        if s["market"] == key and s["status"] in OPEN_STATES:
+            return f"Signal {s['side'].lower()} déjà en cours"
+        closed = s.get("closed_epoch")
+        if s["market"] == key and closed and now - closed < p["cooldown_min"] * 60:
+            return "Pause après le dernier signal"
+    hour = datetime.fromtimestamp(now, timezone.utc).hour
+    if p["sessions"] and not (p["sessions"][0] <= hour < p["sessions"][1]):
+        return "Hors des sessions de Londres et New York : pas de nouveau signal"
+    news = m.get("news_block")
+    if news:
+        when = datetime.fromtimestamp(news["epoch"], timezone.utc) + timedelta(hours=3)
+        return f"Annonce {news['currency']} « {news['title']} » à {when:%H:%M} (Madagascar) : pas de nouveau signal"
+    return None
+
+
 def detect(m, now, signals, params=None):
-    """Retourne (signal | None, état lisible)."""
+    """Retourne (signal | None, état lisible). Stratégie tendance ou range selon le plan."""
     p = params or STRATEGY
     plan = m.get("plan", {})
     if not m.get("market_open"):
         return None, "Marché fermé"
-    if "zone" not in plan or m.get("strength", 0) < p["min_strength"]:
-        return None, "Pas de setup (biais trop faible)"
+    is_range = plan.get("kind") == "range"
+    if not is_range and ("zone" not in plan or m.get("strength", 0) < p["min_strength"]):
+        return None, "Pas de setup (ni tendance exploitable, ni range propre)"
+    reason = _blocked(m, now, signals, p)
+    if reason:
+        return None, reason
+    return _detect_range(m, now, p) if is_range else _detect_trend(m, now, p)
 
-    key = m["key"]
-    for s in signals:
-        if s["market"] == key and s["status"] in OPEN_STATES:
-            return None, f"Signal {s['side'].lower()} déjà en cours"
-        closed = s.get("closed_epoch")
-        if s["market"] == key and closed and now - closed < p["cooldown_min"] * 60:
-            return None, "Pause après le dernier signal"
 
-    hour = datetime.fromtimestamp(now, timezone.utc).hour
-    if p["sessions"] and not (p["sessions"][0] <= hour < p["sessions"][1]):
-        return None, "Hors des sessions de Londres et New York : pas de nouveau signal"
+def _detect_trend(m, now, p):
+    plan = m["plan"]
     if p.get("require_h4"):
         h4 = m["timeframes"]["H4"]["score"]
         if h4 * m["direction"] < 15:
             return None, f"H4 pas aligné avec le biais (score {h4:+d}) : pas d'entrée"
-    news = m.get("news_block")
-    if news:
-        when = datetime.fromtimestamp(news["epoch"], timezone.utc) + timedelta(hours=3)
-        return None, f"Annonce {news['currency']} « {news['title']} » à {when:%H:%M} (Madagascar) : pas de nouveau signal"
     adx_h1 = m["timeframes"]["H1"].get("adx14") or 0
     if adx_h1 < p["min_adx_h1"]:
         return None, f"ADX H1 à {adx_h1:.0f} : tendance trop faible pour entrer"
@@ -140,30 +152,68 @@ def detect(m, now, signals, params=None):
     reasons = confirmation(m, bull, zlo, zhi, mode)
     if not reasons:
         return None, "Prix dans la zone, en attente de confirmation M15/M5"
+    return _make_signal(m, now, p, bull, plan["stop"], plan["tp1"], plan["tp2"], plan["zone"],
+                        reasons, p["min_rr"], "tendance")
 
-    price, stop = m["price"], plan["stop"]
-    tp1, tp2 = plan["tp1"], plan["tp2"]
+
+def _detect_range(m, now, p):
+    """Range : vente sur rejet en haut du range, achat sur rejet en bas."""
+    plan = m["plan"]
+    m15 = m["timeframes"]["M15"]
+    tol = 0.1 * (m15["atr14"] or 0)
+    recent = m15["recent"][-p["zone_lookback"]:]
+    lo, hi = plan["range"]
+    atr = m["timeframes"]["H1"]["atr14"] or 0
+    sides = []
+    if any(c["high"] >= plan["sell_zone"][0] - tol for c in recent):
+        sides.append((False, plan["sell_zone"]))
+    if any(c["low"] <= plan["buy_zone"][1] + tol for c in recent):
+        sides.append((True, plan["buy_zone"]))
+    if not sides:
+        return None, f"Range {plan['range'][0]} – {plan['range'][1]} : en attente d'un bord"
+    for bull, zone in sides:
+        reasons = confirmation(m, bull, zone[0], zone[1], p["confirmation"])
+        if not reasons:
+            continue
+        price = m["price"]
+        if bull:
+            stop = min(lo - 0.3 * atr, price - p["sl_atr_min"] * atr)
+            tp2 = plan["sell_zone"][0]
+        else:
+            stop = max(hi + 0.3 * atr, price + p["sl_atr_min"] * atr)
+            tp2 = plan["buy_zone"][1]
+        return _make_signal(m, now, p, bull, stop, plan["mid"], tp2, list(zone),
+                            reasons + [f"rejet du {'bas' if bull else 'haut'} du range"],
+                            p["range_min_rr"], "range")
+    return None, "Prix au bord du range, en attente d'une bougie de rejet M15"
+
+
+def _make_signal(m, now, p, bull, stop, tp1, tp2, zone, reasons, min_rr, kind):
+    key = m["key"]
+    price = m["price"]
     sgn = 1 if bull else -1
     risk = sgn * (price - stop)
     if risk <= 0:
         return None, "Prix au-delà de l'invalidation : setup annulé"
     rr1 = sgn * (tp1 - price) / risk
     rr2 = sgn * (tp2 - price) / risk
-    if rr1 < p["min_rr"]:
+    if rr1 < min_rr:
         return None, f"Prix trop éloigné de la zone (TP1 à {rr1:.1f} R seulement)"
     # Prix au-delà duquel le TP1 ne rapporte plus min_rr : protège d'une
     # notification reçue en retard (ne pas entrer si le prix a dépassé ce seuil).
-    max_entry = (tp1 + p["min_rr"] * stop) / (1 + p["min_rr"])
+    max_entry = (tp1 + min_rr * stop) / (1 + min_rr)
+    if rr2 <= rr1:
+        tp2, rr2 = tp1, rr1
 
     d = m["decimals"]
-    exit_mode = p.get("exit", "partial")
     signal = {
         "id": f"{key}-{now}",
         "market": key,
         "label": m["label"],
         "emoji": m.get("emoji", ""),
+        "kind": kind,
         "side": "ACHAT" if bull else "VENTE",
-        "direction": 1 if bull else -1,
+        "direction": sgn,
         "decimals": d,
         "pip": m.get("pip"),
         "entry": round(price, d),
@@ -174,8 +224,8 @@ def detect(m, now, signals, params=None):
         "rr1": round(rr1, 1),
         "rr2": round(rr2, 1),
         "risk": round(risk, d),
-        "zone": plan["zone"],
-        "bias": m["bias"],
+        "zone": [round(zone[0], d), round(zone[1], d)],
+        "bias": m["bias"] if kind == "tendance" else "Range (pas de tendance)",
         "score": m["score"],
         "confirmation": " + ".join(reasons),
         "created_epoch": now,
@@ -185,9 +235,8 @@ def detect(m, now, signals, params=None):
         "status_label": LABELS["actif"],
         "stop_current": round(stop, d),
         "per_001": value_per_001(key, price, stop, tp1, tp2, m.get("usd_rates")),
-        "exit": exit_mode,
+        "exit": p.get("exit", "partial"),
         "result_r": None,
-        "result_usd": None,
         "closed_epoch": None,
         "closed_at": None,
     }

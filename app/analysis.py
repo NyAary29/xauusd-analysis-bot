@@ -152,6 +152,8 @@ def analyze_timeframe(tf, df, granularity, decimals, now):
         "fvgs": [{**f, "bottom": rnd(f["bottom"]), "top": rnd(f["top"])} for f in fvgs],
         "swing_highs": [rnd(p) for _, p in highs[-8:]],
         "swing_lows": [rnd(p) for _, p in lows[-8:]],
+        "range_high": rnd(done["high"].tail(STRATEGY["range_lookback_h1"]).max()),
+        "range_low": rnd(done["low"].tail(STRATEGY["range_lookback_h1"]).min()),
         "last_completed_candle_epoch": int(done["epoch"].iloc[-1]),
         "candles_used": int(len(done)),
         "stale": now - (int(done["epoch"].iloc[-1]) + granularity) > 3 * granularity,
@@ -320,6 +322,32 @@ def build_plan(direction, tfs, levels, price, decimals):
     }
 
 
+def build_range_plan(tfs, decimals):
+    """Plan « range » quand il n'y a pas de tendance : bornes des dernières bougies H1."""
+    h1, h4 = tfs["H1"], tfs["H4"]
+    atr = h1["atr14"] or 0
+    if not atr or (h1["adx14"] or 99) >= STRATEGY["range_max_adx_h1"] \
+            or (h4["adx14"] or 99) >= STRATEGY["range_max_adx_h4"]:
+        return None
+    lo, hi = h1["range_low"], h1["range_high"]
+    height = hi - lo
+    if not STRATEGY["range_min_atr"] * atr <= height <= STRATEGY["range_max_atr"] * atr:
+        return None
+    band = STRATEGY["range_band"] * height
+    r = lambda x: round(x, decimals)
+    return {
+        "kind": "range",
+        "action": "Range : vendre en haut, acheter en bas",
+        "range": [r(lo), r(hi)],
+        "sell_zone": [r(hi - band), r(hi)],
+        "buy_zone": [r(lo), r(lo + band)],
+        "mid": r((lo + hi) / 2),
+        "text": (f"Pas de tendance (ADX H1 {h1['adx14']}, H4 {h4['adx14']}). Range {r(lo)} – {r(hi)} : "
+                 f"vente sur bougie de rejet M15 entre {r(hi - band)} et {r(hi)}, achat sur rejet "
+                 f"entre {r(lo)} et {r(lo + band)}. Objectif : milieu du range ({r((lo + hi) / 2)})."),
+    }
+
+
 def explain(tfs, direction, global_score):
     """Phrase de synthèse + liste des raisons, en français."""
     order = list(TIMEFRAMES)
@@ -447,6 +475,9 @@ def analyze_frames(key, frames, decimals, now, market_open=True, cache=None, cha
         prefix = ("Biais trop faible pour un plan d'entrée." if direction and strength < STRATEGY["min_strength"]
                   else "Pas de direction claire.")
         plan["text"] = f"{prefix} {plan['text']}".strip()
+
+    if "zone" not in plan and STRATEGY.get("range_enabled"):
+        plan = build_range_plan(tfs, decimals) or plan
 
     fvg_up = nearest_fvg(tfs, "haussier", price)
     fvg_down = nearest_fvg(tfs, "baissier", price)

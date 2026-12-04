@@ -28,6 +28,10 @@ def format_market_short(m):
     tfs = " ".join(f"{tf}{_arrow(t['score'])}" for tf, t in m["timeframes"].items())
     line = (f"{m['emoji']} <b>{escape(m['key'])}</b> {px(m['price'], d)} · {escape(m['bias'])} "
             f"({m['score']:+d}) · {tfs}" + ("" if m["market_open"] else " · 🔒"))
+    plan = m.get("plan", {})
+    if plan.get("kind") == "range":
+        line += (f"\n   ↔️ Range {px(plan['range'][0], d)} – {px(plan['range'][1], d)} : "
+                 f"vente vers {px(plan['sell_zone'][0], d)}+, achat vers {px(plan['buy_zone'][1], d)}-")
     events = m.get("events") or []
     if events:
         e = events[0]
@@ -136,7 +140,8 @@ def format_signal(s):
     above = "au-dessus" if s["direction"] > 0 else "en dessous"
     at_tp1, at_tp2 = EXIT_TEXT.get(s.get("exit", "partial"), EXIT_TEXT["partial"])
     lines = [
-        f"🚨 <b>SIGNAL {s['side']} · {escape(s['market'])}</b> {icon}",
+        f"🚨 <b>SIGNAL {s['side']} · {escape(s['market'])}</b> {icon}"
+        + (" · ↔️ range" if s.get("kind") == "range" else " · 📈 tendance"),
         "",
         f"💰 <b>Entrée : {px(s['entry'], d)}</b> (au marché)",
     ]

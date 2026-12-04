@@ -76,6 +76,17 @@ STRATEGY = {
     "sessions": None,         # heures UTC autorisées, ex. (7, 20) ; None = toute la journée
     "min_adx_h1": 0,          # ADX H1 minimal (0 = pas de filtre)
     "cooldown_min": 120,      # pause sur un marché après la clôture d'un signal
+    # Stratégie range (marché sans tendance) : vente en haut du range, achat en bas.
+    # Désactivée : backtest 180 jours perdant sur la plupart des marchés
+    # (or −10 R, EUR/USD −8,3 R) ; voir le README.
+    "range_enabled": False,
+    "range_max_adx_h1": 20,   # ADX H1 maximal pour considérer le marché en range
+    "range_max_adx_h4": 25,
+    "range_lookback_h1": 48,  # bornes du range : plus haut / plus bas des 48 dernières bougies H1
+    "range_min_atr": 1.5,     # hauteur du range, en ATR H1
+    "range_max_atr": 8.0,
+    "range_band": 0.2,        # zones d'entrée : 20 % supérieurs / inférieurs du range
+    "range_min_rr": 1.0,      # TP1 (milieu du range) à au moins 1 R
     "require_h4": False,      # exiger un H4 orienté dans le sens du trade (score >= 15)
     "exit": "partial",        # "partial" : 50 % au TP1 puis stop à l'entrée, reste au TP2
                               # "tp1" : tout fermer au TP1 ; "tp2" : stop à l'entrée au TP1, tout au TP2

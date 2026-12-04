@@ -158,7 +158,7 @@ def run_market(key, info, frames, begin, params, delay_min=10, log=False, memo=N
                 "entry": round(fill, decimals), "sl": s["sl"], "tp1": s["tp1"], "tp2": s["tp2"],
                 "rr1": s["rr1"], "status": s["status"], "r": s["result_r"],
                 "risk": round(s["risk"], decimals), "bias": s["bias"],
-                "confirmation": s["confirmation"],
+                "confirmation": s["confirmation"], "kind": s.get("kind", "tendance"),
             })
             if log:
                 print(f"  {s['created_at'][:16]} {key} {s['side']:5} {s['status']:8} {s['result_r']:+.2f} R")
