@@ -22,9 +22,24 @@ def _arrow(score):
     return ARROW[1 if score >= 15 else -1 if score <= -15 else 0]
 
 
+def format_market_short(m):
+    """Une ligne ou deux pour un marché sans plan d'entrée."""
+    d = m["decimals"]
+    tfs = " ".join(f"{tf}{_arrow(t['score'])}" for tf, t in m["timeframes"].items())
+    line = (f"{m['emoji']} <b>{escape(m['key'])}</b> {px(m['price'], d)} · {escape(m['bias'])} "
+            f"({m['score']:+d}) · {tfs}" + ("" if m["market_open"] else " · 🔒"))
+    events = m.get("events") or []
+    if events:
+        e = events[0]
+        line += f"\n   📅 {mg_time(e['at'], False)} {escape(e['currency'])} : {escape(e['title'])}"
+    return line
+
+
 def format_market(m):
     if "error" in m:
         return f"<b>{escape(m['label'])}</b>\n⚠️ Analyse indisponible : {escape(m['error'])}"
+    if "zone" not in m.get("plan", {}):
+        return format_market_short(m)
 
     d = m["decimals"]
     lines = [
@@ -71,13 +86,24 @@ def format_report(report, dashboard_url=""):
     footer = f"<i>{escape(report['disclaimer'])}</i>"
     if dashboard_url:
         footer = f'<a href="{escape(dashboard_url, quote=True)}">Ouvrir le dashboard</a>\n' + footer
-    blocks = [format_market(m) for m in report["markets"].values()]
+    markets = list(report["markets"].values())
+    # Marchés avec un plan d'entrée d'abord (détaillés), puis les autres en bref.
+    with_plan = [m for m in markets if "zone" in m.get("plan", {})]
+    others = [m for m in markets if m not in with_plan]
+    blocks = [format_market(m) for m in with_plan]
+    if others:
+        blocks.append("<b>Sans setup pour l'instant</b>\n" + "\n".join(format_market(m) for m in others))
 
-    combined = "\n\n".join([header, *blocks, footer])
-    if len(combined) <= MAX_LEN:
-        return [combined]
-    # Trop long pour un seul message : un message par marché.
-    return [f"{header}\n\n{b}\n\n{footer}"[:MAX_LEN] for b in blocks]
+    # Regroupe les blocs dans le moins de messages possible (limite Telegram 4096).
+    messages, current = [], header
+    for b in blocks:
+        if len(current) + len(b) + 2 > MAX_LEN - len(footer) - 2:
+            messages.append(current)
+            current = b
+        else:
+            current += "\n\n" + b
+    messages.append(f"{current}\n\n{footer}")
+    return [msg[:MAX_LEN] for msg in messages]
 
 
 MG_OFFSET = timedelta(hours=3)  # Madagascar = UTC+3

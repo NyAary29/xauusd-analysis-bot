@@ -10,7 +10,14 @@ import requests
 FEED = "https://nfs.faireconomy.media/ff_calendar_thisweek.json"
 BEFORE_MIN = 30   # pas de nouveau signal dans les 30 min avant l'annonce…
 AFTER_MIN = 30    # … ni dans les 30 min après
-CURRENCIES = {"XAUUSD": {"USD"}, "EURUSD": {"USD", "EUR"}}
+def _currencies():
+    """Devises dont les annonces font bouger chaque marché (l'or réagit à l'USD)."""
+    from .config import ALL_MARKETS
+    return {k: {c for c in (v.get("base"), v.get("quote")) if c and c != "XAU"} or {"USD"}
+            for k, v in ALL_MARKETS.items()}
+
+
+CURRENCIES = _currencies()
 
 
 def fetch_events():

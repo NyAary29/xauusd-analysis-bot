@@ -23,7 +23,7 @@ import pandas as pd
 
 from . import signals as sig
 from .analysis import analyze_frames, decimals_for, to_frame
-from .config import MARKETS, STRATEGY, TIMEFRAMES
+from .config import ALL_MARKETS, MARKETS, STRATEGY, TIMEFRAMES
 from .market_data import DerivMarketData
 
 CACHE = Path(".cache")
@@ -31,7 +31,8 @@ OUT = Path("docs/data/backtest.json")
 STEP = 900               # une analyse toutes les 15 minutes
 CRON_OFFSET = 7 * 60     # le workflow tourne à :07, :22, :37, :52
 # Spread moyen estimé sur Deriv MT5 (à ajuster) : payé une fois à l'entrée.
-SPREAD = {"XAUUSD": 0.35, "EURUSD": 0.00012}
+SPREAD = {"XAUUSD": 0.35, "EURUSD": 0.00012, "GBPUSD": 0.00016, "USDJPY": 0.016,
+          "GBPJPY": 0.03, "EURJPY": 0.022, "AUDUSD": 0.00015, "USDCAD": 0.0002, "USDCHF": 0.00018}
 # Historique demandé par le bot en direct (Deriv limite le D1 à environ un an).
 LIVE_TAIL = {"D1": 260, "H4": 1000, "H1": 1000, "M15": 1000, "M5": 1000}
 
@@ -78,7 +79,7 @@ def download(api, symbol, granularity, start):
 
 
 def load_market(api, key, days):
-    resolved = api.resolve_markets({key: MARKETS[key]})[key]
+    resolved = api.resolve_markets({key: ALL_MARKETS[key]})[key]
     if "error" in resolved:
         raise RuntimeError(resolved["error"])
     now = int(time.time())

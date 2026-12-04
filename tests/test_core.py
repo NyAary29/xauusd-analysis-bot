@@ -91,3 +91,16 @@ def test_stats_by_market():
     b = {**_signal(), "market": "XAUUSD", "status": "tp2", "result_r": 2.5}
     st = sig.stats([a, b])
     assert st["total_r"] == 1.5 and st["by_market"] == {"EURUSD": -1.0, "XAUUSD": 2.5}
+
+
+def test_value_per_001_non_usd_quote():
+    v = sig.value_per_001("USDJPY", 155.0, 155.5, 154.0, 153.5)
+    assert v["sl"] == round(1000 * 0.5 / 155.0, 2)
+    assert sig.value_per_001("GBPJPY", 200.0, 200.5, 199.0, 198.5) is None
+    v = sig.value_per_001("GBPJPY", 200.0, 200.5, 199.0, 198.5, {"JPY": 155.0})
+    assert v["tp1"] == round(1000 * 1.0 / 155.0, 2)
+
+
+def test_news_currencies_per_market():
+    assert news.CURRENCIES["XAUUSD"] == {"USD"}
+    assert news.CURRENCIES["GBPJPY"] == {"GBP", "JPY"}

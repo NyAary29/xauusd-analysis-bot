@@ -9,7 +9,7 @@ import pandas as pd
 from . import indicators as ind
 from .config import (
     CHART_CANDLES, COMPONENT_WEIGHTS, DIRECTION_THRESHOLD, DISCLAIMER,
-    MARKETS, STRATEGY, TF_WEIGHTS, TIMEFRAMES,
+    ALL_MARKETS, MARKETS, STRATEGY, TF_WEIGHTS, TIMEFRAMES,
 )
 from .market_data import DerivMarketData
 
@@ -413,7 +413,7 @@ def analyze_frames(key, frames, decimals, now, market_open=True, cache=None, cha
 
     Fonction pure, utilisée en direct et par le backtest. `cache` (dict) permet
     de réutiliser l'analyse d'une UT dont aucune nouvelle bougie n'a clôturé."""
-    cfg = MARKETS[key]
+    cfg = ALL_MARKETS[key]
     tfs = {}
     for tf, (seconds, _count) in TIMEFRAMES.items():
         df = frames[tf]

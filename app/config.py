@@ -1,25 +1,37 @@
 """Paramètres des marchés et des unités de temps analysés."""
 
-# Marchés analysés. `symbols` et `names` servent à retrouver le bon instrument
-# dans la liste `active_symbols` de Deriv (sans prendre « Gold Basket », etc.).
-MARKETS = {
+def _fx(key, emoji, active=False):
+    """Paire de devises Deriv MT5 : 1 lot = 100 000 unités de la devise de base."""
+    base, quote = key[:3], key[3:]
+    return {
+        "label": f"{base}/{quote}", "emoji": emoji, "active": active,
+        "symbols": [f"frx{key}", key], "names": [f"{base}/{quote}".lower(), key.lower()],
+        "pip": 0.01 if quote == "JPY" else 0.0001, "contract": 100000,
+        "base": base, "quote": quote,
+    }
+
+
+# Tous les marchés connus. `active` : analysé par le bot en direct. Les autres
+# servent au backtest (python -m app.backtest --markets GBPUSD,...) avant d'être activés.
+# `symbols` et `names` servent à retrouver l'instrument dans `active_symbols` de Deriv.
+ALL_MARKETS = {
     "XAUUSD": {
-        "label": "Or · XAU/USD",
-        "emoji": "🟡",
-        "symbols": ["frxXAUUSD", "XAUUSD"],
-        "names": ["gold/usd", "goldusd"],
+        "label": "Or · XAU/USD", "emoji": "🟡", "active": True,
+        "symbols": ["frxXAUUSD", "XAUUSD"], "names": ["gold/usd", "goldusd"],
         "pip": 0.1,
         "contract": 100,       # Deriv MT5 : 1 lot = 100 onces, 0.01 lot = 1 $ par mouvement de 1 $
+        "base": "XAU", "quote": "USD",
     },
-    "EURUSD": {
-        "label": "EUR/USD",
-        "emoji": "💶",
-        "symbols": ["frxEURUSD", "EURUSD"],
-        "names": ["eur/usd", "eurusd"],
-        "pip": 0.0001,
-        "contract": 100000,    # Deriv MT5 : 1 lot = 100 000 €, 0.01 lot = 0,10 $ par pip
-    },
+    "EURUSD": _fx("EURUSD", "💶", active=True),
+    "GBPUSD": _fx("GBPUSD", "💷"),
+    "USDJPY": _fx("USDJPY", "💴"),
+    "GBPJPY": _fx("GBPJPY", "💷"),
+    "EURJPY": _fx("EURJPY", "💶"),
+    "AUDUSD": _fx("AUDUSD", "🦘"),
+    "USDCAD": _fx("USDCAD", "🍁"),
+    "USDCHF": _fx("USDCHF", "🇨🇭"),
 }
+MARKETS = {k: v for k, v in ALL_MARKETS.items() if v["active"]}
 
 # Unités de temps, de la plus haute à la plus basse : (secondes, bougies demandées).
 TIMEFRAMES = {

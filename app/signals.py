@@ -13,7 +13,7 @@ prix d'entrée), puis TP2 ou retour à l'entrée.
 """
 from datetime import datetime, timedelta, timezone
 
-from .config import MARKETS, STRATEGY
+from .config import ALL_MARKETS, STRATEGY
 
 VALIDITY_MIN = 30          # durée pendant laquelle l'entrée au prix indiqué reste pertinente
 TRACK_MAX_HOURS = 72       # un signal encore ouvert après ce délai est clôturé au prix du marché
@@ -32,10 +32,24 @@ LABELS = {
 }
 
 
-def value_per_001(key, entry, sl, tp1, tp2):
-    """Gain ou perte en $ pour 0.01 lot (cotation en USD : lot × contrat × écart),
-    pour que chacun choisisse son lot selon son propre risque."""
-    unit = 0.01 * MARKETS[key]["contract"]
+def value_per_001(key, entry, sl, tp1, tp2, usd_rates=None):
+    """Gain ou perte en $ pour 0.01 lot, pour que chacun choisisse son lot.
+
+    Montant = lot × contrat × écart, en devise de cotation, converti en $ :
+    tel quel si la cotation est en USD, divisé par le prix si la base est l'USD
+    (USD/JPY…), sinon avec le cours USD/devise fourni (`usd_rates`, ex. {"JPY": 155.2}).
+    Retourne None si la conversion est impossible."""
+    cfg = ALL_MARKETS[key]
+    quote = cfg.get("quote", "USD")
+    if quote == "USD":
+        rate = 1.0
+    elif cfg.get("base") == "USD":
+        rate = entry
+    else:
+        rate = (usd_rates or {}).get(quote)
+        if not rate:
+            return None
+    unit = 0.01 * cfg["contract"] / rate
     return {"sl": round(unit * abs(entry - sl), 2), "tp1": round(unit * abs(tp1 - entry), 2),
             "tp2": round(unit * abs(tp2 - entry), 2)}
 
@@ -170,7 +184,7 @@ def detect(m, now, signals, params=None):
         "status": "actif",
         "status_label": LABELS["actif"],
         "stop_current": round(stop, d),
-        "per_001": value_per_001(key, price, stop, tp1, tp2),
+        "per_001": value_per_001(key, price, stop, tp1, tp2, m.get("usd_rates")),
         "exit": exit_mode,
         "result_r": None,
         "result_usd": None,

@@ -174,6 +174,10 @@ python -m venv .venv && .venv/bin/pip install -r requirements.txt
 
 Les règles des signaux sont regroupées dans `STRATEGY` (`app/config.py`) et les versions comparées dans `VARIANTS` (`app/backtest.py`). Le workflow **Weekly backtest** relance le backtest chaque samedi et met à jour la section Backtest du dashboard.
 
+**Autres paires testées (décembre 2026, 180 jours, mêmes règles)** : GBP/USD +4,0 R, AUD/USD +5,7 R, USD/CHF +2,3 R, USD/CAD +2,2 R, USD/JPY −0,5 R, GBP/JPY −8,0 R, EUR/JPY −8,1 R, soit −2,5 R sur 378 trades au total. Aucune n'est gagnante sur les deux moitiés de la période avec une marge suffisante : elles restent désactivées (`active: False` dans `ALL_MARKETS`, `app/config.py`). Pour en tester une autre : `python -m app.backtest --markets GBPUSD`.
+
+Ce résultat invite aussi à la prudence sur l'or et l'EUR/USD : les règles ont été choisies sur ces deux marchés, et elles ne gagnent pas ailleurs. Le suivi des signaux en direct dira si leur avantage est réel.
+
 Limites du backtest : Deriv ne fournit qu'un an d'historique en D1, donc l'EMA200 D1 est calculée sur moins de bougies au début de la période ; le spread réel varie (il s'élargit pendant les annonces) ; quelques mois de données donnent une estimation, pas une garantie.
 
 ## Limites

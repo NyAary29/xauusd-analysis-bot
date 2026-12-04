@@ -71,6 +71,11 @@ def main():
             m["news_block"] = news.blocking_event(events, key, now)
             m["events"] = news.upcoming(events, key, now)
     report["news_filter"] = events is not None
+    # Cours USD/devise (USD/JPY…) pour convertir en $ la valeur des paires croisées.
+    usd_rates = {k[3:]: m["price"] for k, m in report["markets"].items()
+                 if "error" not in m and k.startswith("USD")}
+    for m in report["markets"].values():
+        m["usd_rates"] = usd_rates
 
     state = read_json(SIGNALS, {})
     signals = state.get("signals", [])
