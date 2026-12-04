@@ -8,7 +8,7 @@
   "win_rate": null,
   "total_r": 0,
   "total_usd": 0,
-  "reel": {
+  "normal": {
    "total": 0,
    "open": 0,
    "closed": 0,
@@ -16,7 +16,7 @@
    "total_r": 0,
    "total_usd": 0
   },
-  "demo": {
+  "eleve": {
    "total": 0,
    "open": 0,
    "closed": 0,
