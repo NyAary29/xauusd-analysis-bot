@@ -25,7 +25,9 @@ Si tu veux garder le dépôt privé, utilise Telegram uniquement ou accepte les 
 5. Ajoute le token et le chat ID aux Secrets GitHub. Ne les mets jamais dans le code, dans un fichier `.env` publié, ni dans une capture d'écran.
 
 ## Planification et messages Telegram
-Le workflow **XAUUSD & EURUSD hourly analysis** tourne toutes les 15 minutes, aux minutes 07, 22, 37 et 52 de chaque heure. Madagascar (UTC+3) n'a qu'un décalage d'heures entières, donc les minutes sont les mêmes à l'heure locale. Il ne tourne pas à l'heure pile, car GitHub retarde davantage les workflows programmés à ce moment-là.
+Le workflow **XAUUSD & EURUSD hourly analysis** est lancé toutes les 15 minutes par **cron-job.org**, aux minutes 01, 16, 31 et 46. C'est juste après la clôture de chaque bougie M15, le moment où une bougie de confirmation peut apparaître. Madagascar (UTC+3) n'a qu'un décalage d'heures entières, donc les minutes sont les mêmes à l'heure locale.
+
+La planification interne de GitHub (minutes 07, 22, 37, 52) reste active en secours. Elle n'est pas fiable : lors des premiers jours du projet, GitHub n'a lancé qu'un seul passage programmé en 20 heures. Si les deux lancent le bot à quelques minutes d'écart, le second passage ne renvoie ni le rapport ni le même signal.
 
 À chaque passage, le bot n'envoie un message que s'il a quelque chose à dire :
 
@@ -37,7 +39,34 @@ Le workflow **XAUUSD & EURUSD hourly analysis** tourne toutes les 15 minutes, au
 
 Aucun rapport n'est envoyé quand les deux marchés sont fermés, c'est-à-dire le week-end. Pour recevoir un rapport tout de suite : **Actions → XAUUSD & EURUSD hourly analysis → Run workflow**.
 
-Les horaires ne sont pas garantis : GitHub lance souvent les workflows programmés avec 5 à 30 minutes de retard, et en saute parfois un.
+Sans le déclencheur externe, les horaires ne sont pas garantis : GitHub lance souvent les workflows programmés avec 5 à 30 minutes de retard, et en saute parfois.
+
+### Configurer le déclencheur externe (cron-job.org)
+**1. Créer un token GitHub limité à ce dépôt**
+- GitHub → photo de profil → **Settings → Developer settings → Personal access tokens → Fine-grained tokens → Generate new token**.
+- Nom : `cron-job xauusd` ; Expiration : 1 an (note la date pour le renouveler).
+- **Repository access → Only select repositories →** `xauusd-analysis-bot`.
+- **Permissions → Repository permissions → Actions : Read and write**. Ne coche rien d'autre.
+- Génère le token et copie-le (il commence par `github_pat_`). Il ne pourra plus être affiché ensuite.
+
+**2. Créer la tâche sur cron-job.org**
+- Crée un compte gratuit sur https://cron-job.org, puis **Create cronjob**.
+- Title : `xauusd bot` ; URL :
+  `https://api.github.com/repos/NyAary29/xauusd-analysis-bot/actions/workflows/hourly-analysis.yml/dispatches`
+- Execution schedule → **Custom** : minutes `1,16,31,46`, toutes les heures, tous les jours.
+- Onglet **Advanced** :
+  - Request method : **POST** ;
+  - Headers :
+    - `Authorization` : `Bearer github_pat_…` (ton token) ;
+    - `Accept` : `application/vnd.github+json` ;
+    - `X-GitHub-Api-Version` : `2022-11-28` ;
+    - `Content-Type` : `application/json` ;
+  - Request body : `{"ref":"main","inputs":{"force_report":"false"}}`
+- Enregistre, puis clique sur **Test run** : la réponse attendue est **204 No Content**, et un nouveau passage apparaît dans l'onglet Actions.
+
+En cas de réponse 401 ou 403, le token est faux, expiré ou n'a pas le droit Actions. En cas de 404, vérifie l'URL et que le token donne bien accès à ce dépôt. En cas de 422, vérifie le corps de la requête.
+
+Le token ne donne accès qu'à ce dépôt et ne peut que lancer des workflows. Pour le révoquer, supprime-le dans GitHub (Fine-grained tokens).
 
 Le workflow **Weekly backtest** tourne le samedi à 06:30 UTC (09:30 à Madagascar) et met à jour la section Backtest du dashboard.
 
