@@ -117,7 +117,8 @@ def detect(m, now, signals, params=None):
     if not m.get("market_open"):
         return None, "Marché fermé"
     is_range = plan.get("kind") == "range"
-    if not is_range and ("zone" not in plan or m.get("strength", 0) < p["min_strength"]):
+    is_reversal = plan.get("kind") == "reversal"
+    if not is_range and ("zone" not in plan or (not is_reversal and m.get("strength", 0) < p["min_strength"])):
         return None, "Pas de setup (ni tendance exploitable, ni range propre)"
     reason = _blocked(m, now, signals, p)
     if reason:
@@ -127,7 +128,8 @@ def detect(m, now, signals, params=None):
 
 def _detect_trend(m, now, p):
     plan = m["plan"]
-    if p.get("require_h4"):
+    reversal = plan.get("kind") == "reversal"
+    if p.get("require_h4") and not reversal:
         h4 = m["timeframes"]["H4"]["score"]
         if h4 * m["direction"] < 15:
             return None, f"H4 pas aligné avec le biais (score {h4:+d}) : pas d'entrée"
@@ -135,7 +137,7 @@ def _detect_trend(m, now, p):
     if adx_h1 < p["min_adx_h1"]:
         return None, f"ADX H1 à {adx_h1:.0f} : tendance trop faible pour entrer"
 
-    bull = m["direction"] > 0
+    bull = plan.get("direction", m["direction"]) > 0
     m15 = m["timeframes"]["M15"]
     zlo, zhi = plan["zone"]
     tol = 0.1 * (m15["atr14"] or 0)
@@ -153,7 +155,7 @@ def _detect_trend(m, now, p):
     if not reasons:
         return None, "Prix dans la zone, en attente de confirmation M15/M5"
     return _make_signal(m, now, p, bull, plan["stop"], plan["tp1"], plan["tp2"], plan["zone"],
-                        reasons, p["min_rr"], "tendance")
+                        reasons, p["min_rr"], "retournement" if reversal else "tendance")
 
 
 def _detect_range(m, now, p):
@@ -235,7 +237,8 @@ def _make_signal(m, now, p, bull, stop, tp1, tp2, zone, reasons, min_rr, kind):
         "rr2": round(rr2, 1),
         "risk": round(risk, d),
         "zone": [round(zone[0], d), round(zone[1], d)],
-        "bias": m["bias"] if kind == "tendance" else "Range (pas de tendance)",
+        "bias": {"tendance": m["bias"], "range": "Range (pas de tendance)",
+                 "retournement": "Retournement (CHoCH H1, H4 pas encore aligné)"}[kind],
         "score": m["score"],
         "confirmation": " + ".join(reasons),
         "created_epoch": now,

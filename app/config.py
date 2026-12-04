@@ -76,6 +76,11 @@ STRATEGY = {
     "sessions": None,         # heures UTC autorisées, ex. (7, 20) ; None = toute la journée
     "min_adx_h1": 0,          # ADX H1 minimal (0 = pas de filtre)
     "cooldown_min": 120,      # pause sur un marché après la clôture d'un signal
+    # Retournement : CHoCH H1 confirmé par le M15, entrée sur le premier rebond M15
+    # sans attendre que le H4 suive.
+    "reversal_enabled": False,
+    "reversal_min_m15": 50,   # score M15 minimal dans le sens du retournement
+    "reversal_min_h1": 20,    # score H1 minimal dans le sens du retournement
     # Stratégie range (marché sans tendance) : vente en haut du range, achat en bas.
     # Désactivée : backtest 180 jours perdant sur la plupart des marchés
     # (or −10 R, EUR/USD −8,3 R) ; voir le README.

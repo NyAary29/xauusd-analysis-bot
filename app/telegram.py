@@ -141,7 +141,7 @@ def format_signal(s):
     at_tp1, at_tp2 = EXIT_TEXT.get(s.get("exit", "partial"), EXIT_TEXT["partial"])
     lines = [
         f"🚨 <b>SIGNAL {s['side']} · {escape(s['market'])}</b> {icon}"
-        + (" · ↔️ range" if s.get("kind") == "range" else " · 📈 tendance"),
+        + {"range": " · ↔️ range", "retournement": " · 🔄 retournement"}.get(s.get("kind"), " · 📈 tendance"),
         "",
         f"💰 <b>Entrée : {px(s['entry'], d)}</b> (au marché)",
     ]

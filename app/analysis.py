@@ -322,6 +322,58 @@ def build_plan(direction, tfs, levels, price, decimals):
     }
 
 
+def build_reversal_plan(tfs, levels, price, decimals):
+    """Retournement : CHoCH sur le H1 confirmé par un M15 fort dans le nouveau sens.
+
+    Zone : FVG M15 ou EMA20 M15 du côté du rebond ; stop au-delà du dernier pivot M15."""
+    h1, m15 = tfs["H1"], tfs["M15"]
+    event = h1["structure_event"] or ""
+    d = 1 if event == "CHoCH haussier" else -1 if event == "CHoCH baissier" else 0
+    if not d or m15["score"] * d < STRATEGY["reversal_min_m15"] or h1["score"] * d < STRATEGY["reversal_min_h1"]:
+        return None
+    bull = d > 0
+    atr, atr15 = h1["atr14"] or 0, m15["atr14"] or 0
+    if not atr or not atr15:
+        return None
+    r = lambda x: round(x, decimals)
+    fvg = nearest_fvg(tfs, "haussier" if bull else "baissier", price, tf_order=("M15",))
+    if fvg and abs(price - (fvg["top"] if bull else fvg["bottom"])) <= 1.5 * atr:
+        zone, src = (fvg["bottom"], fvg["top"]), "FVG M15 non comblé"
+    else:
+        ema = m15["ema20"]
+        center = ema if (ema < price if bull else ema > price) else price
+        zone, src = (center - 0.25 * atr15, center + 0.25 * atr15), "retour sur l'EMA20 M15"
+    entry = (zone[0] + zone[1]) / 2
+    if bull:
+        swing = m15["swing_low"] if m15["swing_low"] and m15["swing_low"] < zone[0] else zone[0] - atr15
+        stop = min(swing, zone[0]) - 0.3 * atr
+    else:
+        swing = m15["swing_high"] if m15["swing_high"] and m15["swing_high"] > zone[1] else zone[1] + atr15
+        stop = max(swing, zone[1]) + 0.3 * atr
+    if abs(entry - stop) < STRATEGY["sl_atr_min"] * atr:
+        stop = entry - d * STRATEGY["sl_atr_min"] * atr
+    risk = abs(entry - stop)
+    min_target = entry + d * STRATEGY["tp1_rr_min"] * risk
+    targets = [lv["price"] for lv in (levels["resistances"] if bull else levels["supports"])]
+    good = [t for t in targets if (t >= min_target if bull else t <= min_target)]
+    tp1 = good[0] if good else min_target
+    tp2 = entry + d * STRATEGY["tp2_rr"] * risk
+    if (tp2 - tp1) * d <= 0:
+        tp2 = tp1 + d * risk
+    return {
+        "kind": "reversal",
+        "direction": d,
+        "action": "Retournement : achat sur repli" if bull else "Retournement : vente sur rebond",
+        "zone": [r(zone[0]), r(zone[1])],
+        "zone_source": src,
+        "trigger": f"bougie M15 de rejet ou englobante {'haussière' if bull else 'baissière'} dans la zone",
+        "stop": r(stop), "tp1": r(tp1), "tp2": r(tp2),
+        "rr_tp1": round(abs(tp1 - entry) / risk, 1), "rr_tp2": round(abs(tp2 - entry) / risk, 1),
+        "timing": (f"{event} en H1 : le H4 n'a pas encore suivi, trade contre la tendance de fond. "
+                   "Attendre le rebond dans la zone puis la bougie de confirmation."),
+    }
+
+
 def build_range_plan(tfs, decimals):
     """Plan « range » quand il n'y a pas de tendance : bornes des dernières bougies H1."""
     h1, h4 = tfs["H1"], tfs["H4"]
@@ -476,6 +528,8 @@ def analyze_frames(key, frames, decimals, now, market_open=True, cache=None, cha
                   else "Pas de direction claire.")
         plan["text"] = f"{prefix} {plan['text']}".strip()
 
+    if "zone" not in plan and STRATEGY.get("reversal_enabled"):
+        plan = build_reversal_plan(tfs, levels, price, decimals) or plan
     if "zone" not in plan and STRATEGY.get("range_enabled"):
         plan = build_range_plan(tfs, decimals) or plan
 
