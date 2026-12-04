@@ -38,14 +38,10 @@ LIVE_TAIL = {"D1": 260, "H4": 1000, "H1": 1000, "M15": 1000, "M5": 1000}
 # Versions comparées avec --compare. Chacune modifie les règles actuelles.
 VARIANTS = {
     "actuelle": {},
+    "tendance forte : rejet ou BOS M5": {"confirmation_strong": "strict"},
+    "tendance forte : bougie simple ou BOS M5": {"confirmation_strong": "candle"},
+    "tendance forte : souple + zone sur 6 bougies": {"confirmation_strong": "strict", "zone_lookback": 6},
     "anciennes règles (v1)": {"confirmation": "candle", "min_rr": 1.2, "tp1_rr_min": 1.5},
-    "sortie totale au TP1": {"exit": "tp1"},
-    "sortie au TP2 (stop à l'entrée au TP1)": {"exit": "tp2"},
-    "H4 aligné": {"require_h4": True},
-    "H4 aligné + sortie TP1": {"require_h4": True, "exit": "tp1"},
-    "confirmation + BOS M5": {"confirmation": "strict"},
-    "sessions 7h-20h UTC": {"sessions": (7, 20)},
-    "biais fort uniquement": {"min_strength": 3},
 }
 
 

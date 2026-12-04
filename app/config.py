@@ -55,6 +55,7 @@ STRATEGY = {
     "confirmation": "strict_m15",  # "candle" : bougie M15 dans le sens du biais ou BOS M5
                               # "strict" : bougie de rejet/englobante M15 ou BOS M5
                               # "strict_m15" : bougie de rejet/englobante M15 uniquement
+    "confirmation_strong": None,  # confirmation en tendance forte (biais fort) ; None = la même
     "zone_lookback": 4,       # bougies M15 récentes où le prix doit avoir touché la zone
     "min_rr": 1.5,            # rendement minimal vers le TP1 au moment du signal, en R
     "sl_atr_min": 0.75,       # distance minimale du SL, en ATR H1

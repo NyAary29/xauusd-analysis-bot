@@ -120,7 +120,10 @@ def detect(m, now, signals, params=None):
     if not touched:
         return None, f"En attente du retour dans la zone {zlo} – {zhi}"
 
-    reasons = confirmation(m, bull, zlo, zhi, p["confirmation"])
+    # En tendance forte, les replis sont courts : confirmation éventuellement plus souple.
+    mode = p.get("confirmation_strong") if m.get("strength", 0) >= 3 and p.get("confirmation_strong") \
+        else p["confirmation"]
+    reasons = confirmation(m, bull, zlo, zhi, mode)
     if not reasons:
         return None, "Prix dans la zone, en attente de confirmation M15/M5"
 
