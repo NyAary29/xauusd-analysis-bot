@@ -55,14 +55,18 @@ def adx(df, period=14):
 def swing_points(df, left=3, right=3):
     """Pivots confirmés : un sommet (creux) plus haut (bas) que `left` bougies
     avant et au moins aussi haut (bas) que `right` bougies après."""
-    highs, lows = [], []
-    h = df["high"].to_numpy()
-    lo = df["low"].to_numpy()
-    for j in range(left, len(df) - right):
-        if h[j] >= h[j + 1:j + right + 1].max() and (h[j - left:j] < h[j]).all():
-            highs.append((j, float(h[j])))
-        if lo[j] <= lo[j + 1:j + right + 1].min() and (lo[j - left:j] > lo[j]).all():
-            lows.append((j, float(lo[j])))
+    h = df["high"].to_numpy(dtype=float)
+    lo = df["low"].to_numpy(dtype=float)
+    width = left + right + 1
+    if len(h) < width:
+        return [], []
+    wh = np.lib.stride_tricks.sliding_window_view(h, width)
+    wl = np.lib.stride_tricks.sliding_window_view(lo, width)
+    ch, cl = wh[:, left], wl[:, left]
+    is_high = (ch >= wh[:, left + 1:].max(axis=1)) & (wh[:, :left] < ch[:, None]).all(axis=1)
+    is_low = (cl <= wl[:, left + 1:].min(axis=1)) & (wl[:, :left] > cl[:, None]).all(axis=1)
+    highs = [(int(k + left), float(ch[k])) for k in np.flatnonzero(is_high)]
+    lows = [(int(k + left), float(cl[k])) for k in np.flatnonzero(is_low)]
     return highs, lows
 
 

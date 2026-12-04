@@ -9,7 +9,7 @@ import pandas as pd
 from . import indicators as ind
 from .config import (
     CHART_CANDLES, COMPONENT_WEIGHTS, DIRECTION_THRESHOLD, DISCLAIMER,
-    MARKETS, TF_WEIGHTS, TIMEFRAMES,
+    MARKETS, STRATEGY, TF_WEIGHTS, TIMEFRAMES,
 )
 from .market_data import DerivMarketData
 
@@ -65,8 +65,7 @@ def to_frame(rows):
 # Une unité de temps
 # --------------------------------------------------------------------------
 
-def analyze_timeframe(tf, rows, granularity, decimals, now):
-    df = to_frame(rows)
+def analyze_timeframe(tf, df, granularity, decimals, now):
     if df.empty:
         raise RuntimeError(f"{tf} : aucune bougie exploitable.")
 
@@ -159,7 +158,7 @@ def analyze_timeframe(tf, rows, granularity, decimals, now):
         "recent": [
             {"epoch": int(x.epoch), "open": rnd(x.open), "high": rnd(x.high),
              "low": rnd(x.low), "close": rnd(x.close)}
-            for x in done.tail(4).itertuples()
+            for x in done.tail(6).itertuples()
         ],
         "_frame": df,  # retiré avant publication
         "_ema": (e20, e50, e200, done["epoch"]),
@@ -280,17 +279,17 @@ def build_plan(direction, tfs, levels, price, decimals):
         stop = max(swing, zone[1]) + 0.3 * atr
         targets = [lv["price"] for lv in levels["supports"] if lv["price"] < entry]
 
-    # Stop trop serré = sorti par le bruit : distance minimale de 0,75 ATR H1.
-    min_risk = 0.75 * atr
+    # Stop trop serré = sorti par le bruit : distance minimale en ATR H1.
+    min_risk = STRATEGY["sl_atr_min"] * atr
     if abs(entry - stop) < min_risk:
         stop = entry - min_risk if bull else entry + min_risk
     risk = abs(entry - stop)
     if risk <= 0:
         return {"action": "Attendre", "text": "Plan non calculable (risque nul)."}
-    min_target = entry + (1.5 * risk if bull else -1.5 * risk)
+    min_target = entry + (STRATEGY["tp1_rr_min"] * risk * (1 if bull else -1))
     good = [t for t in targets if (t >= min_target if bull else t <= min_target)]
     tp1 = good[0] if good else min_target
-    tp2 = entry + (3 * risk if bull else -3 * risk)
+    tp2 = entry + STRATEGY["tp2_rr"] * risk * (1 if bull else -1)
     if (bull and tp2 <= tp1) or (not bull and tp2 >= tp1):
         tp2 = tp1 + (risk if bull else -risk)
 
@@ -300,10 +299,13 @@ def build_plan(direction, tfs, levels, price, decimals):
         timing = ("Prix étendu (RSI H1 extrême ou loin de l'EMA20) : ne pas entrer au prix actuel, "
                   "attendre le retour dans la zone.")
     else:
-        timing = "Attendre le retour dans la zone puis une confirmation M5/M15."
+        timing = "Attendre le retour dans la zone puis la bougie de confirmation."
 
-    trigger = ("clôture M15 haussière dans la zone ou BOS haussier M5" if bull
-               else "clôture M15 baissière dans la zone ou BOS baissier M5")
+    trigger = {
+        "candle": ("clôture M15 {} dans la zone ou BOS {} M5"),
+        "strict": ("bougie M15 de rejet ou englobante {} dans la zone, ou BOS {} M5"),
+        "strict_m15": ("bougie M15 de rejet ou englobante {} dans la zone"),
+    }[STRATEGY["confirmation"]].format(*(["haussière", "haussier"] if bull else ["baissière", "baissier"]))
     return {
         "action": "Achat sur repli" if bull else "Vente sur rebond",
         "zone": [r(zone[0]), r(zone[1])],
@@ -406,12 +408,27 @@ def chart_payload(h1):
     }
 
 
-def analyze_market(api, key, info, now):
+def analyze_frames(key, frames, decimals, now, market_open=True, cache=None, chart=True):
+    """Analyse complète d'un marché à partir de ses bougies (une DataFrame par UT).
+
+    Fonction pure, utilisée en direct et par le backtest. `cache` (dict) permet
+    de réutiliser l'analyse d'une UT dont aucune nouvelle bougie n'a clôturé."""
     cfg = MARKETS[key]
-    decimals = decimals_for(info.get("pip_size"))
     tfs = {}
-    for tf, (seconds, count) in TIMEFRAMES.items():
-        tfs[tf] = analyze_timeframe(tf, api.candles(info["symbol"], seconds, count), seconds, decimals, now)
+    for tf, (seconds, _count) in TIMEFRAMES.items():
+        df = frames[tf]
+        last = int(df["epoch"].iloc[-1]) if len(df) else None
+        memo_key = (tf, last, last is not None and last + seconds > now)
+        if cache is not None and memo_key in cache:
+            tfs[tf] = cache[memo_key]
+            continue
+        tfs[tf] = analyze_timeframe(tf, df, seconds, decimals, now)
+        if cache is not None:
+            if not chart:  # mémoire : seules les bougies D1 servent ensuite (veille)
+                tfs[tf].pop("_ema", None)
+                if tf != "D1":
+                    tfs[tf].pop("_frame", None)
+            cache[memo_key] = tfs[tf]
 
     global_score = round(sum(TF_WEIGHTS[tf] * tfs[tf]["score"] for tf in TIMEFRAMES))
     direction = sign(global_score) if abs(global_score) >= DIRECTION_THRESHOLD else 0
@@ -425,25 +442,20 @@ def analyze_market(api, key, info, now):
     price = tfs["M5"]["price"]
     levels = collect_levels(tfs, price, tfs["H1"]["atr14"], decimals)
     summary, reasons, alignment = explain(tfs, direction, global_score)
-    plan = build_plan(direction if strength >= 2 else 0, tfs, levels, price, decimals)
+    plan = build_plan(direction if strength >= STRATEGY["min_strength"] else 0, tfs, levels, price, decimals)
     if "text" in plan:
-        prefix = ("Biais trop faible pour un plan d'entrée." if direction and strength < 2
+        prefix = ("Biais trop faible pour un plan d'entrée." if direction and strength < STRATEGY["min_strength"]
                   else "Pas de direction claire.")
         plan["text"] = f"{prefix} {plan['text']}".strip()
-    market_open = bool(info.get("open", True)) and not info.get("suspended")
 
     fvg_up = nearest_fvg(tfs, "haussier", price)
     fvg_down = nearest_fvg(tfs, "baissier", price)
-    chart = chart_payload(tfs["H1"])
-    m5_frame = tfs["M5"]["_frame"]
-    for t in tfs.values():
-        t.pop("_frame"); t.pop("_ema")
+    public_tfs = {tf: {k: v for k, v in t.items() if not k.startswith("_")} for tf, t in tfs.items()}
 
     return {
         "key": key,
         "label": cfg["label"],
         "emoji": cfg["emoji"],
-        "symbol": info["symbol"],
         "decimals": decimals,
         "pip": cfg["pip"],
         "market_open": market_open,
@@ -461,10 +473,20 @@ def analyze_market(api, key, info, now):
         "plan": plan,
         "levels": levels,
         "fvg": {"haussier": fvg_up, "baissier": fvg_down},
-        "timeframes": tfs,
-        "chart": chart,
-        "_m5": m5_frame,  # bougies M5 pour le suivi des signaux, retiré avant publication
+        "timeframes": public_tfs,
+        "chart": chart_payload(tfs["H1"]) if chart else None,
+        "_m5": tfs["M5"].get("_frame"),  # bougies M5 pour le suivi des signaux, retiré avant publication
     }
+
+
+def analyze_market(api, key, info, now):
+    decimals = decimals_for(info.get("pip_size"))
+    frames = {tf: to_frame(api.candles(info["symbol"], seconds, count))
+              for tf, (seconds, count) in TIMEFRAMES.items()}
+    market_open = bool(info.get("open", True)) and not info.get("suspended")
+    m = analyze_frames(key, frames, decimals, now, market_open)
+    m["symbol"] = info["symbol"]
+    return m
 
 
 def build_report():

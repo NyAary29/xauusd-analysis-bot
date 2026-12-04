@@ -53,6 +53,8 @@ def format_market(m):
 
     if m.get("signal_status"):
         lines.append(f"🔔 Signal : {escape(m['signal_status'])}")
+    for e in (m.get("events") or [])[:3]:
+        lines.append(f"📅 {mg_time(e['at'], False)} · annonce {escape(e['currency'])} : {escape(e['title'])}")
 
     res = ", ".join(px(lv["price"], d) for lv in m["levels"]["resistances"]) or "—"
     sup = ", ".join(px(lv["price"], d) for lv in m["levels"]["supports"]) or "—"
@@ -102,12 +104,27 @@ def format_signal(s):
     icon = "🟢" if s["direction"] > 0 else "🔴"
     d = s["decimals"]
     mo = s.get("money") or {}
+    demo = mo.get("mode") == "demo"
+    above = "au-dessus" if s["direction"] > 0 else "en dessous"
     lines = [
-        f"🚨 <b>SIGNAL {s['side']} · {escape(s['market'])}</b> {icon}",
+        f"🚨 <b>SIGNAL {s['side']} · {escape(s['market'])}</b> {icon}"
+        + (" · 🧪 <b>DÉMO</b>" if demo else " · 💵 RÉEL"),
+    ]
+    if demo:
+        lines.append(f"<i>Trop gros pour ton capital de {mo['capital']:.0f} $ : même au lot minimum, le SL "
+                     f"coûterait {_usd(mo['loss_sl'])}. À suivre sur ton compte démo Deriv uniquement. "
+                     f"Il faudrait environ {mo['capital_needed']:.0f} $ pour prendre ce trade "
+                     f"en réel avec ta limite de risque.</i>")
+    lines += [
         "",
         f"💰 <b>Prix d'entrée : {px(s['entry'], d)}</b> (au marché)",
-        f"🕒 Exécution : <b>{mg_time(s['created_at'])}</b> (heure de Madagascar)",
-        f"⌛ Valable jusqu'à {mg_time(s['valid_until'], False)} : au-delà, ne pas courir après le prix",
+    ]
+    if s.get("max_entry") is not None:
+        lines.append(f"⛔ Ne pas entrer si le prix est {above} de <b>{px(s['max_entry'], d)}</b> "
+                     f"(le TP1 ne vaudrait plus le risque)")
+    lines += [
+        f"🕒 Signal : <b>{mg_time(s['created_at'])}</b> (heure de Madagascar)",
+        f"⌛ Valable jusqu'à {mg_time(s['valid_until'], False)}",
     ]
     if mo:
         lines += ["", f"📦 <b>Lot : {mo['lot']:.2f}</b> (Deriv MT5)"]
@@ -119,7 +136,6 @@ def format_signal(s):
     if mo and mo.get("full_exit"):
         lines.append(f"🎯 <b>TP : {px(s['tp1'], d)}</b> ({s['rr1']} R)"
                      f" → gain <b>+{_usd(mo['gain_tp1'])}</b> · fermer toute la position")
-        lines.append(f"<i>Objectif plus lointain si tu laisses courir : {px(s['tp2'], d)} (+{_usd(mo['gain_tp2'])})</i>")
     else:
         lines.append(f"🎯 <b>TP1 : {px(s['tp1'], d)}</b> ({s['rr1']} R)"
                      + (f" → +{_usd(mo['gain_tp1'])}" if mo else "")
@@ -130,14 +146,7 @@ def format_signal(s):
     if mo:
         lines.append("")
         lines.append(f"💼 Capital {mo['capital']:.0f} $ · risque de ce trade : {mo['risk_pct']} % "
-                     f"(max conseillé {mo['max_loss']:.2f} $)")
-        if mo["too_risky"]:
-            lines.append(f"⛔ <b>Trop risqué pour ton compte</b> : même au lot minimum, le SL coûte "
-                         f"{_usd(mo['loss_sl'])}, soit {mo['risk_pct']} % de ton capital. "
-                         "Il vaut mieux passer ce signal.")
-        elif mo["gain_tp1"] < 1:
-            lines.append(f"ℹ️ Gain modeste : ton capital limite le lot pour protéger le compte "
-                         f"(objectif {mo['target']:.0f} $ non atteignable sans risquer trop).")
+                     f"(max {mo['max_loss']:.2f} $)")
 
     lines += [
         "",

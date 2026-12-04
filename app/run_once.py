@@ -10,6 +10,7 @@ import time
 from datetime import datetime
 from pathlib import Path
 
+from . import news
 from . import signals as sig
 from .analysis import build_report
 from .config import HISTORY_SIZE
@@ -63,6 +64,13 @@ def main():
     OUT.mkdir(parents=True, exist_ok=True)
     now = int(time.time())
     report = build_report()
+
+    events = news.fetch_events()
+    for key, m in report["markets"].items():
+        if "error" not in m:
+            m["news_block"] = news.blocking_event(events, key, now)
+            m["events"] = news.upcoming(events, key, now)
+    report["news_filter"] = events is not None
 
     state = read_json(SIGNALS, {})
     signals = state.get("signals", [])

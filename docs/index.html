@@ -62,6 +62,7 @@ ul.clean{list-style:none;padding:0;margin:0}
 ul.clean li{padding:6px 0;border-bottom:1px solid var(--border)}
 ul.clean li:last-child{border-bottom:0}
 .warn li::before{content:"⚠ ";color:var(--warn)}
+.small.warn,p.warn{color:var(--warn)}
 details summary{cursor:pointer;color:var(--muted)}
 .levels td:first-child{font-weight:600}
 footer{margin-top:22px}
@@ -99,6 +100,15 @@ footer{margin-top:22px}
         <tbody id="sig-history"></tbody>
       </table></div>
     </details>
+  </section>
+
+  <section class="card" id="bt-card" style="margin-bottom:18px" hidden>
+    <h2>🧪 Backtest <span class="muted small" id="bt-note"></span></h2>
+    <p class="small muted" style="margin-top:0" id="bt-intro"></p>
+    <div class="tablewrap"><table class="small">
+      <thead><tr><th>Marché</th><th>Trades</th><th>Réussite</th><th>Total</th><th>Moyenne / trade</th><th>Profit factor</th><th>Pire baisse</th><th>Pertes d'affilée max</th></tr></thead>
+      <tbody id="bt-rows"></tbody>
+    </table></div>
   </section>
 
   <div id="detail" class="grid" hidden>
@@ -178,7 +188,7 @@ function gauge(score) {
   return `<div class="gauge" role="meter" aria-valuemin="-100" aria-valuemax="100" aria-valuenow="${score}"><span style="left:${left}%;width:${w}%;background:${color}"></span></div>`;
 }
 
-let report = null, history = [], signals = {signals: [], stats: {}}, selected = null, chart = null;
+let report = null, history = [], signals = {signals: [], stats: {}}, backtest = null, selected = null, chart = null;
 const OPEN = ['actif', 'tp1'];
 const px = (v, d) => v == null ? '—' : Number(v).toFixed(d);
 const usd = (v, signed) => v == null ? '—' : (signed && v > 0 ? '+' : '') + Number(v).toFixed(2) + ' $';
@@ -186,18 +196,20 @@ const fmtR = r => r == null ? '—' : (r > 0 ? '+' : '') + r + ' R';
 
 function renderSignals() {
   const list = signals.signals || [], st = signals.stats || {};
+  const part = (label, x) => x ? `<div><span class="muted small">${label}</span><strong class="${(x.total_r || 0) >= 0 ? 'bull' : 'bear'}">${fmtR(x.total_r ?? 0)}</strong>
+    <span class="muted small">${x.closed ?? 0} clôturés${x.win_rate == null ? '' : ' · ' + x.win_rate + ' %'}${label.includes('réel') ? ' · ' + usd(x.total_usd ?? 0, true) : ''}</span></div>` : '';
   $('sig-stats').innerHTML = `
     <div><span class="muted small">Signaux émis</span><strong>${st.total ?? 0}</strong></div>
     <div><span class="muted small">En cours</span><strong>${st.open ?? 0}</strong></div>
     <div><span class="muted small">Taux de réussite</span><strong>${st.win_rate == null ? '—' : st.win_rate + ' %'}</strong></div>
     <div><span class="muted small">Total</span><strong class="${(st.total_r || 0) >= 0 ? 'bull' : 'bear'}">${fmtR(st.total_r ?? 0)}</strong></div>
-    <div><span class="muted small">Total en $</span><strong class="${(st.total_usd || 0) >= 0 ? 'bull' : 'bear'}">${usd(st.total_usd ?? 0, true)}</strong></div>`;
+    ${part('💵 Compte réel', st.reel)}${part('🧪 Démo (trop gros pour le capital)', st.demo)}`;
   const open = list.filter(s => OPEN.includes(s.status));
   $('sig-open').innerHTML = open.length ? open.map(s => `
     <div class="card sigcard signal-live">
       <div class="row" style="display:flex;justify-content:space-between;gap:8px">
         <strong class="${s.direction > 0 ? 'bull' : 'bear'}">${s.direction > 0 ? '▲' : '▼'} ${esc(s.side)} ${esc(s.market)}</strong>
-        <span class="pill">${esc(s.status_label)}</span></div>
+        <span class="pill">${s.money && s.money.mode === 'demo' ? '🧪 Démo · ' : s.money ? '💵 Réel · ' : ''}${esc(s.status_label)}</span></div>
       <div class="muted small">Émis le ${esc(fmtTime(s.created_at))} · valable jusqu'à ${esc(fmtTime(s.valid_until))}</div>
       <dl>
         <div><dt>Entrée</dt><dd>${px(s.entry, s.decimals)}</dd></div>
@@ -211,7 +223,8 @@ function renderSignals() {
         <div><dt>Gain au TP1</dt><dd class="bull">+${usd(s.money.gain_tp1)}</dd></div>
         <div><dt>Risque du capital</dt><dd class="${s.money.too_risky ? 'bear' : ''}">${s.money.risk_pct} %</dd></div>
       </dl>
-      ${s.money.too_risky ? `<p class="bear small" style="margin:10px 0 0">⛔ Trop risqué pour un capital de ${s.money.capital} $ : il vaut mieux passer ce signal.</p>` : ''}` : ''}
+      ${s.money.too_risky ? `<p class="warn small" style="margin:10px 0 0">🧪 Trop gros pour un capital de ${s.money.capital} $ : à suivre sur le compte démo (il faudrait environ ${s.money.capital_needed} $).</p>` : ''}` : ''}
+      ${s.max_entry != null ? `<p class="small muted" style="margin:10px 0 0">Ne pas entrer si le prix est ${s.direction > 0 ? 'au-dessus' : 'en dessous'} de ${px(s.max_entry, s.decimals)}.</p>` : ''}
       <p class="small muted" style="margin:10px 0 0">Confirmation : ${esc(s.confirmation)}</p>
     </div>`).join('')
     : '<p class="muted" style="margin:0">Aucun signal en cours. Le bot vérifie les marchés toutes les 15 minutes et t\'alerte sur Telegram dès qu\'une opportunité se confirme.</p>';
@@ -219,7 +232,7 @@ function renderSignals() {
     <td>${esc(fmtTime(s.created_at))}</td><td>${esc(s.market)}</td>
     <td class="${s.direction > 0 ? 'bull' : 'bear'}">${esc(s.side)}</td>
     <td>${px(s.entry, s.decimals)}</td><td>${px(s.sl, s.decimals)}</td><td>${px(s.tp1, s.decimals)}</td><td>${px(s.tp2, s.decimals)}</td>
-    <td>${s.money ? Number(s.money.lot).toFixed(2) : '—'}</td>
+    <td>${s.money ? Number(s.money.lot).toFixed(2) + (s.money.mode === 'demo' ? ' 🧪' : '') : '—'}</td>
     <td>${esc(s.status_label)}</td>
     <td class="${s.result_r > 0 ? 'bull' : s.result_r < 0 ? 'bear' : ''}">${fmtR(s.result_r)}${s.result_usd != null ? ' · ' + usd(s.result_usd, true) : ''}</td></tr>`).join('')
     || '<tr><td colspan="10" class="muted">Aucun signal pour le moment.</td></tr>';
@@ -236,6 +249,7 @@ function renderOverview() {
       ${gauge(m.score)}
       <div class="row small muted"><span>Score ${m.score > 0 ? '+' : ''}${m.score}/100</span><span>${m.aligned}/${m.total_tf} UT alignées</span></div>
       ${m.signal_status ? `<div class="small muted" style="margin-top:8px">🔔 ${esc(m.signal_status)}</div>` : ''}
+      ${(m.events || []).slice(0, 2).map(e => `<div class="small warn" style="margin-top:4px">📅 ${esc(fmtTime(e.at))} · ${esc(e.currency)} ${esc(e.title)}</div>`).join('')}
       <div class="tfstrip">${Object.entries(m.timeframes).map(([tf, t]) =>
         `<span class="tfchip ${dirClass(t.score)}" title="${esc(t.trend)}">${tf} ${arrow(t.score)} ${t.score > 0 ? '+' : ''}${t.score}</span>`).join('')}</div>
     </button>`;
@@ -334,20 +348,37 @@ function renderDetail(m) {
   renderChart(m);
 }
 
+function renderBacktest() {
+  if (!backtest || !backtest.all) { $('bt-card').hidden = true; return; }
+  $('bt-card').hidden = false;
+  $('bt-note').textContent = `· ${backtest.days} derniers jours · calculé le ${fmtTime(backtest.created_at)}`;
+  $('bt-intro').textContent = `Le bot rejoué sur l'historique Deriv avec ses règles actuelles, une analyse toutes les 15 minutes, `
+    + `une entrée ${backtest.delay_min} minutes après le signal et le spread déduit. Résultats en R (1 R = la perte au stop). `
+    + `Les performances passées ne garantissent pas les résultats futurs.`;
+  const row = (name, x) => x && x.trades ? `<tr><td>${esc(name)}</td><td>${x.trades}</td><td>${x.win_rate} %</td>
+    <td class="${x.total_r >= 0 ? 'bull' : 'bear'}">${fmtR(x.total_r)}</td><td>${fmtR(x.expectancy_r)}</td>
+    <td>${x.profit_factor ?? '—'}</td><td class="bear">-${x.max_drawdown_r} R</td><td>${x.worst_losing_streak}</td></tr>`
+    : `<tr><td>${esc(name)}</td><td colspan="7" class="muted">Aucun trade</td></tr>`;
+  $('bt-rows').innerHTML = Object.entries(backtest.markets).map(([k, x]) => row(k, x)).join('') + row('Total', backtest.all);
+}
+
 function render() {
   renderOverview();
   renderSignals();
+  renderBacktest();
   const m = report.markets[selected];
   if (m && !m.error) renderDetail(m); else $('detail').hidden = true;
 }
 
 async function load() {
   try {
-    const [r, h, sg] = await Promise.all([
+    const [r, h, sg, bt] = await Promise.all([
       fetch('./data/latest.json?ts=' + Date.now()).then(x => { if (!x.ok) throw Error(); return x.json(); }),
       fetch('./data/history.json?ts=' + Date.now()).then(x => x.ok ? x.json() : []).catch(() => []),
       fetch('./data/signals.json?ts=' + Date.now()).then(x => x.ok ? x.json() : {}).catch(() => ({})),
+      fetch('./data/backtest.json?ts=' + Date.now()).then(x => x.ok ? x.json() : null).catch(() => null),
     ]);
+    backtest = bt;
     signals = {signals: sg.signals || [], stats: sg.stats || {}};
     if (!r.markets) throw Error('ancien format');
     report = r; history = h.filter(e => e && e.markets);

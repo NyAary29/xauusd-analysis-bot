@@ -4,20 +4,20 @@ Un signal naît quand, pour un marché au biais au moins « modéré » :
 1. le prix est revenu dans la zone du plan (sur l'une des 4 dernières bougies M15) ;
 2. une confirmation apparaît : bougie M15 clôturée dans le sens du biais et
    dans/au-delà de la zone, ou BOS/CHoCH M5 dans le sens du biais ;
-3. le prix n'a pas dépassé l'invalidation et le TP1 offre au moins MIN_RR.
+3. le prix n'a pas dépassé l'invalidation et le TP1 offre au moins min_rr ;
+4. filtres : sessions, ADX H1, pas d'annonce économique majeure à ±30 min.
+Les règles sont dans config.STRATEGY.
 
 Le résultat est suivi sur les bougies M5 : SL touché, ou TP1 atteint (le stop
 passe alors au prix d'entrée), puis TP2 ou retour à l'entrée.
 Gain mesuré : 50 % de la position fermée au TP1, le reste au TP2 ou à l'entrée.
 """
 import math
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 
-from .config import MARKETS, MONEY
+from .config import MARKETS, MONEY, STRATEGY
 
-MIN_RR = 1.2               # rendement minimal vers le TP1, en R
 VALIDITY_MIN = 30          # durée pendant laquelle l'entrée au prix indiqué reste pertinente
-COOLDOWN_MIN = 120         # pas de nouveau signal sur un marché avant ce délai après une clôture
 TRACK_MAX_HOURS = 72       # un signal encore ouvert après ce délai est clôturé au prix du marché
 MAX_STORED = 200
 
@@ -36,29 +36,31 @@ LABELS = {
 def size_position(key, entry, sl, tp1, tp2, money=MONEY):
     """Lot conseillé et montants en $ (cotation en USD : gain = lot × contrat × écart).
 
-    Le lot est le plus petit entre celui qui respecte la perte maximale et celui
-    qui vise le gain cible au TP1, sans descendre sous le lot minimum."""
+    Le lot est le plus grand qui garde la perte au SL sous RISK_PCT % du capital.
+    Si même le lot minimum dépasse cette perte, le signal passe en mode « démo » :
+    à suivre sur un compte démo, avec le capital qu'il faudrait pour le prendre."""
     contract = MARKETS[key]["contract"]
     step, min_lot = money["lot_step"], money["min_lot"]
     sl_dist, tp1_dist, tp2_dist = abs(entry - sl), abs(tp1 - entry), abs(tp2 - entry)
     max_loss = money["capital"] * money["risk_pct"] / 100
 
-    floor_lot = lambda x: math.floor(x / step + 1e-9) * step
-    lot_risk = floor_lot(max_loss / (contract * sl_dist)) if sl_dist else min_lot
-    lot_target = floor_lot(money["target"] / (contract * tp1_dist)) if tp1_dist else min_lot
-    lot = round(min(money["max_lot"], max(min_lot, min(lot_risk, lot_target))), 2)
-
+    lot_risk = math.floor(max_loss / (contract * sl_dist) / step + 1e-9) * step if sl_dist else min_lot
+    lot = round(min(money["max_lot"], max(min_lot, lot_risk)), 2)
     loss = lot * contract * sl_dist
+    too_risky = loss > max_loss + 1e-9
+    min_loss = min_lot * contract * sl_dist
     return {
         "lot": lot,
+        "mode": "demo" if too_risky else "reel",
         "gain_tp1": round(lot * contract * tp1_dist, 2),
         "gain_tp2": round(lot * contract * tp2_dist, 2),
         "loss_sl": round(loss, 2),
         "risk_pct": round(100 * loss / money["capital"], 1) if money["capital"] else None,
         "max_loss": round(max_loss, 2),
         "capital": money["capital"],
-        "target": money["target"],
-        "too_risky": loss > max_loss + 1e-9,
+        "capital_needed": (math.ceil(min_loss / (money["risk_pct"] / 100) / 10) * 10
+                           if money["risk_pct"] else None),
+        "too_risky": too_risky,
         # Avec moins de 2 lots minimum, impossible de fermer 50 % : sortie totale au TP1.
         "full_exit": lot < 2 * min_lot - 1e-9,
     }
@@ -68,12 +70,46 @@ def iso(epoch):
     return datetime.fromtimestamp(epoch, timezone.utc).isoformat()
 
 
-def detect(m, now, signals):
+def confirmation(m, bull, zlo, zhi, mode):
+    """Retourne la liste des confirmations présentes (vide = pas de confirmation)."""
+    recent = m["timeframes"]["M15"]["recent"]
+    last, prev = recent[-1], recent[-2]
+    rng = last["high"] - last["low"]
+    reasons = []
+    if mode == "candle":
+        ok = (last["close"] > last["open"] and last["close"] >= zlo) if bull else \
+             (last["close"] < last["open"] and last["close"] <= zhi)
+        if ok:
+            reasons.append(f"bougie M15 {'haussière' if bull else 'baissière'} clôturée dans la zone")
+    else:
+        if bull:
+            green = last["close"] > last["open"] and last["close"] >= zlo
+            rejection = green and rng > 0 and (last["close"] - last["low"]) >= 0.6 * rng \
+                and (last["open"] - last["low"]) >= 0.4 * (last["close"] - last["open"])
+            engulf = green and prev["close"] < prev["open"] and last["close"] >= prev["open"]
+        else:
+            red = last["close"] < last["open"] and last["close"] <= zhi
+            rejection = red and rng > 0 and (last["high"] - last["close"]) >= 0.6 * rng \
+                and (last["high"] - last["open"]) >= 0.4 * (last["open"] - last["close"])
+            engulf = red and prev["close"] > prev["open"] and last["close"] <= prev["open"]
+        if engulf:
+            reasons.append(f"bougie M15 englobante {'haussière' if bull else 'baissière'}")
+        elif rejection:
+            reasons.append(f"bougie M15 de rejet {'haussière' if bull else 'baissière'} (mèche dans la zone)")
+    if mode in ("candle", "strict"):
+        event = m["timeframes"]["M5"]["structure_event"]
+        if event in (("BOS haussier", "CHoCH haussier") if bull else ("BOS baissier", "CHoCH baissier")):
+            reasons.append(f"{event} en M5")
+    return reasons
+
+
+def detect(m, now, signals, params=None):
     """Retourne (signal | None, état lisible)."""
+    p = params or STRATEGY
     plan = m.get("plan", {})
     if not m.get("market_open"):
         return None, "Marché fermé"
-    if "zone" not in plan or m.get("strength", 0) < 2:
+    if "zone" not in plan or m.get("strength", 0) < p["min_strength"]:
         return None, "Pas de setup (biais trop faible)"
 
     key = m["key"]
@@ -81,29 +117,33 @@ def detect(m, now, signals):
         if s["market"] == key and s["status"] in OPEN_STATES:
             return None, f"Signal {s['side'].lower()} déjà en cours"
         closed = s.get("closed_epoch")
-        if s["market"] == key and closed and now - closed < COOLDOWN_MIN * 60:
+        if s["market"] == key and closed and now - closed < p["cooldown_min"] * 60:
             return None, "Pause après le dernier signal"
 
+    hour = datetime.fromtimestamp(now, timezone.utc).hour
+    if p["sessions"] and not (p["sessions"][0] <= hour < p["sessions"][1]):
+        return None, "Hors des sessions de Londres et New York : pas de nouveau signal"
+    news = m.get("news_block")
+    if news:
+        when = datetime.fromtimestamp(news["epoch"], timezone.utc) + timedelta(hours=3)
+        return None, f"Annonce {news['currency']} « {news['title']} » à {when:%H:%M} (Madagascar) : pas de nouveau signal"
+    adx_h1 = m["timeframes"]["H1"].get("adx14") or 0
+    if adx_h1 < p["min_adx_h1"]:
+        return None, f"ADX H1 à {adx_h1:.0f} : tendance trop faible pour entrer"
+
     bull = m["direction"] > 0
-    tfs = m["timeframes"]
-    m15, m5 = tfs["M15"], tfs["M5"]
+    m15 = m["timeframes"]["M15"]
     zlo, zhi = plan["zone"]
     tol = 0.1 * (m15["atr14"] or 0)
-    recent = m15["recent"]
+    recent = m15["recent"][-p["zone_lookback"]:]
 
     touched = (any(c["low"] <= zhi + tol for c in recent) if bull
                else any(c["high"] >= zlo - tol for c in recent))
     if not touched:
         return None, f"En attente du retour dans la zone {zlo} – {zhi}"
 
-    last = recent[-1]
-    if bull:
-        candle_ok = last["close"] > last["open"] and last["close"] >= zlo
-        bos_ok = m5["structure_event"] in ("BOS haussier", "CHoCH haussier")
-    else:
-        candle_ok = last["close"] < last["open"] and last["close"] <= zhi
-        bos_ok = m5["structure_event"] in ("BOS baissier", "CHoCH baissier")
-    if not (candle_ok or bos_ok):
+    reasons = confirmation(m, bull, zlo, zhi, p["confirmation"])
+    if not reasons:
         return None, "Prix dans la zone, en attente de confirmation M15/M5"
 
     price, stop = m["price"], plan["stop"]
@@ -114,14 +154,11 @@ def detect(m, now, signals):
         return None, "Prix au-delà de l'invalidation : setup annulé"
     rr1 = sgn * (tp1 - price) / risk
     rr2 = sgn * (tp2 - price) / risk
-    if rr1 < MIN_RR:
+    if rr1 < p["min_rr"]:
         return None, f"Prix trop éloigné de la zone (TP1 à {rr1:.1f} R seulement)"
-
-    reasons = []
-    if candle_ok:
-        reasons.append(f"bougie M15 {'haussière' if bull else 'baissière'} clôturée dans la zone")
-    if bos_ok:
-        reasons.append(f"{m5['structure_event']} en M5")
+    # Prix au-delà duquel le TP1 ne rapporte plus min_rr : protège d'une
+    # notification reçue en retard (ne pas entrer si le prix a dépassé ce seuil).
+    max_entry = (tp1 + p["min_rr"] * stop) / (1 + p["min_rr"])
 
     d = m["decimals"]
     money = size_position(key, price, stop, tp1, tp2)
@@ -135,6 +172,7 @@ def detect(m, now, signals):
         "decimals": d,
         "pip": m.get("pip"),
         "entry": round(price, d),
+        "max_entry": round(max_entry, d),
         "sl": round(stop, d),
         "tp1": round(tp1, d),
         "tp2": round(tp2, d),
@@ -169,6 +207,7 @@ def _close(s, status, epoch, result_r):
     money = s.get("money")
     if money:
         exact = {"tp1_full": money["gain_tp1"], "sl": -money["loss_sl"]}
+        # result_r est mesuré au prix d'entrée du signal : en $ via la perte au SL (= 1 R).
         s["result_usd"] = round(exact.get(status, result_r * money["loss_sl"]), 2)
 
 
@@ -224,7 +263,7 @@ def track(s, m5_frame, now):
     return events
 
 
-def stats(signals):
+def _stats(signals):
     closed = [s for s in signals if s["result_r"] is not None]
     wins = [s for s in closed if s["result_r"] > 0]
     return {
@@ -235,6 +274,15 @@ def stats(signals):
         "total_r": round(sum(s["result_r"] for s in closed), 2) if closed else 0,
         "total_usd": round(sum(s.get("result_usd") or 0 for s in closed), 2),
     }
+
+
+def stats(signals):
+    """Bilan global, puis séparé entre signaux pris en réel et suivis en démo."""
+    mode = lambda s: (s.get("money") or {}).get("mode", "reel")
+    out = _stats(signals)
+    out["reel"] = _stats([s for s in signals if mode(s) == "reel"])
+    out["demo"] = _stats([s for s in signals if mode(s) == "demo"])
+    return out
 
 
 def trim(signals):

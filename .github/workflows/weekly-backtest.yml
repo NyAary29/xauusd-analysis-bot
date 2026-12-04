@@ -1,0 +1,45 @@
+name: Weekly backtest
+
+on:
+  schedule:
+    # Le samedi (marchés fermés), pour mettre à jour la section Backtest du dashboard.
+    - cron: "30 6 * * 6"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: xauusd-analysis
+  cancel-in-progress: false
+
+jobs:
+  backtest:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: main
+
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.11"
+          cache: pip
+
+      - run: pip install -r requirements.txt
+
+      - name: Backtest des règles actuelles sur 180 jours
+        env:
+          DERIV_SYMBOLS: ${{ vars.DERIV_SYMBOLS }}
+          DERIV_WS_URL: wss://api.derivws.com/trading/v1/options/ws/public
+        run: python -m app.backtest --days 180 --save
+
+      - name: Commit backtest result
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add docs/data/backtest.json
+          git diff --cached --quiet || git commit -m "Update weekly backtest"
+          git pull --rebase origin main
+          git push

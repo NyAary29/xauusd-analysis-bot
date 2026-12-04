@@ -64,8 +64,18 @@ Les alertes signalent un RSI extrême, un prix étendu par rapport à l'EMA20, u
 ## Signaux d'entrée
 Le workflow tourne toutes les 15 minutes. Un signal est envoyé sur Telegram quand, pour un marché au biais au moins modéré :
 1. le prix revient dans la zone du plan (sur l'une des 4 dernières bougies M15) ;
-2. une confirmation apparaît : bougie M15 clôturée dans le sens du biais, ou BOS/CHoCH en M5 ;
-3. le prix n'a pas dépassé l'invalidation et le TP1 rapporte au moins 1,2 R.
+2. la dernière bougie M15 confirme la réaction : **bougie de rejet** (longue mèche dans la zone, clôture dans le sens du biais) ou **bougie englobante** ;
+3. le prix n'a pas dépassé l'invalidation et le TP1 rapporte au moins 1,5 R (le TP1 est le premier niveau situé à 2 R ou plus) ;
+4. aucune annonce économique majeure n'est prévue à ± 30 minutes.
+
+Ces règles ont été choisies avec le backtest (180 jours, avril à décembre 2026) :
+
+| Version | Trades | Réussite | Total | Moyenne par trade | 1re moitié | 2e moitié |
+|---|---|---|---|---|---|---|
+| Anciennes règles (bougie M15 dans le sens du biais ou BOS M5, TP1 ≥ 1,5 R) | 119 | 48 % | +13,2 R | +0,11 R | −3,4 R | +16,6 R |
+| **Actuelles (bougie de rejet ou englobante M15, TP1 ≥ 2 R)** | 107 | 51 % | **+30,5 R** | +0,29 R | +3,1 R | +27,5 R |
+
+Un filtre de sessions (7 h – 20 h UTC) ou d'ADX dégradait le résultat : ils ne sont pas activés. La pire baisse mesurée est d'environ 9 R : avec 1 $ de risque par trade sur un compte de 20 $, c'est près de la moitié du capital. Il faut s'y attendre.
 
 Le message donne le sens (achat/vente), le prix d'entrée, l'heure d'exécution (heure de Madagascar) et une validité de 30 minutes, le SL (au moins 0,75 ATR H1) et deux objectifs avec leur ratio risque/rendement.
 
@@ -73,22 +83,44 @@ Le bot n'envoie qu'un signal à la fois par marché, puis attend 2 h après sa c
 
 Le rapport complet reste envoyé une fois par heure, et à chaque lancement manuel.
 
-### Taille de position (Deriv MT5)
+### Taille de position et compte réel / démo (Deriv MT5)
 Chaque signal donne le lot conseillé, le gain au TP et la perte au SL en dollars. Contrats utilisés : or 1 lot = 100 onces (0.01 lot = 1 $ par mouvement de 1 $), EUR/USD 1 lot = 100 000 € (0.01 lot = 0,10 $ par pip).
 
-Le lot est le plus petit des deux : celui qui limite la perte au SL à `RISK_PCT` % du capital, et celui qui vise `TARGET_USD` au TP1. Il ne descend jamais sous 0.01. Si même 0.01 lot dépasse la perte maximale, le signal est marqué « trop risqué pour ton compte ». Sous 0.02 lot, impossible de fermer 50 % : le signal indique alors de fermer toute la position au TP.
+Le lot est le plus grand qui garde la perte au SL sous `RISK_PCT` % du capital, sans descendre sous 0.01. Les objectifs sont exprimés en R (1 R = la perte au stop), pas en dollars fixes.
 
-Réglages par défaut, modifiables dans **Settings → Secrets and variables → Actions → Variables** :
+Si même 0.01 lot fait perdre plus que cette limite (cas de l'or avec un petit capital : un stop de 17 $ coûte 17 $ au lot minimum), le signal est marqué **🧪 DÉMO** : il est à suivre sur un compte démo Deriv, et le message indique le capital qu'il faudrait pour le prendre en réel. Les signaux que ton compte peut prendre sont marqués **💵 RÉEL**. Le dashboard affiche le bilan des deux séparément. Sous 0.02 lot, impossible de fermer 50 % : le signal indique alors de fermer toute la position au TP.
+
+Réglages, modifiables dans **Settings → Secrets and variables → Actions → Variables** :
 | Variable | Défaut | Rôle |
 |---|---|---|
-| `CAPITAL_USD` | 20 | capital du compte de trading |
+| `CAPITAL_USD` | 20 | capital du compte de trading réel |
 | `RISK_PCT` | 5 | perte maximale par trade, en % du capital |
-| `TARGET_USD` | 7 | gain visé par signal |
+
+La variable `TARGET_USD` n'est plus utilisée et peut être supprimée.
+
+### Retard des notifications
+GitHub Actions lance souvent les tâches programmées avec 5 à 30 minutes de retard. Chaque signal indique donc un **prix à ne pas dépasser** : au-delà, le TP1 ne rapporte plus assez par rapport au risque, et il vaut mieux laisser passer le trade.
+
+### Annonces économiques
+Le bot lit le calendrier public de ForexFactory. Aucun nouveau signal n'est émis entre 30 minutes avant et 30 minutes après une annonce à fort impact : USD pour l'or, USD et EUR pour l'EUR/USD (NFP, CPI, FOMC, BCE…). Le rapport horaire liste les annonces des 12 prochaines heures. Si le calendrier est indisponible, le bot continue sans ce filtre.
+
+## Backtest
+`python -m app.backtest` rejoue le bot sur l'historique Deriv avec exactement le même code que le bot en direct. Une analyse est faite toutes les 15 minutes, uniquement sur les bougies déjà clôturées. L'entrée est simulée 10 minutes après le signal, au prix de ce moment, avec un spread estimé (0,35 $ sur l'or, 1,2 pip sur l'EUR/USD). Si le prix a dépassé le seuil indiqué dans le message, le trade est ignoré.
+
+```bash
+python -m venv .venv && .venv/bin/pip install -r requirements.txt
+.venv/bin/python -m app.backtest --days 180             # règles actuelles
+.venv/bin/python -m app.backtest --days 180 --compare   # compare plusieurs versions des règles
+.venv/bin/python -m app.backtest --days 180 --save      # publie le résultat sur le dashboard
+```
+
+Les règles des signaux sont regroupées dans `STRATEGY` (`app/config.py`) et les versions comparées dans `VARIANTS` (`app/backtest.py`). Le workflow **Weekly backtest** relance le backtest chaque samedi et met à jour la section Backtest du dashboard.
+
+Limites du backtest : Deriv ne fournit qu'un an d'historique en D1, donc l'EMA200 D1 est calculée sur moins de bougies au début de la période ; le spread réel varie (il s'élargit pendant les annonces) ; quelques mois de données donnent une estimation, pas une garantie.
 
 ## Limites
-- Les signaux sont indicatifs : vérifie toujours le prix sur ta plateforme avant d'entrer et ne risque pas plus de 1 % du capital par trade.
-- GitHub peut retarder les exécutions programmées de plusieurs minutes : un signal peut arriver avec un peu de retard.
-- La pondération est un choix d'expert, pas un résultat de backtest : aucune performance n'est garantie.
+- Les signaux sont indicatifs : vérifie toujours le prix sur ta plateforme avant d'entrer.
+- GitHub peut retarder les exécutions programmées de plusieurs minutes, ou en sauter certaines.
+- Un backtest positif sur quelques mois ne garantit pas les résultats futurs.
 - La détection de structure et de FVG reste algorithmique et simplifiée par rapport à une lecture ICT/SMC humaine.
-- Les horaires GitHub Actions ne sont pas garantis à la minute exacte.
 - Une analyse technique ne garantit aucun résultat financier.
