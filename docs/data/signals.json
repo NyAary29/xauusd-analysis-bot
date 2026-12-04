@@ -7,22 +7,6 @@
   "closed": 0,
   "win_rate": null,
   "total_r": 0,
-  "total_usd": 0,
-  "normal": {
-   "total": 0,
-   "open": 0,
-   "closed": 0,
-   "win_rate": null,
-   "total_r": 0,
-   "total_usd": 0
-  },
-  "eleve": {
-   "total": 0,
-   "open": 0,
-   "closed": 0,
-   "win_rate": null,
-   "total_r": 0,
-   "total_usd": 0
-  }
+  "by_market": {}
  }
 }
