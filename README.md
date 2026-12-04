@@ -1,6 +1,6 @@
 # XAUUSD & EURUSD Analysis Bot — GitHub Actions (gratuit)
 
-Ce projet exécute une analyse multi-timeframe de XAUUSD et EURUSD chaque heure avec GitHub Actions, envoie le rapport sur Telegram et alerte dès qu'un signal d'entrée se confirme (vérification toutes les 15 minutes). Il ne passe **aucun ordre** et ne demande aucun identifiant de compte Deriv.
+Ce projet analyse XAUUSD et EURUSD sur plusieurs unités de temps toutes les 15 minutes avec GitHub Actions. Il envoie un rapport complet sur Telegram environ une fois par heure, et alerte dès qu'un signal d'entrée se confirme. Il ne passe **aucun ordre** et ne demande aucun identifiant de compte Deriv.
 
 ## Important : confidentialité du dashboard
 Pour avoir un dashboard GitHub Pages gratuit et accessible partout, le dépôt doit être **public** avec GitHub Free. Les fichiers `docs/data/latest.json` et `history.json` sont donc publics : n'y ajoute jamais d'information personnelle, de solde ou de données de compte. Les tokens Telegram restent dans GitHub Actions Secrets et ne sont pas publiés.
@@ -24,10 +24,45 @@ Si tu veux garder le dépôt privé, utilise Telegram uniquement ou accepte les 
 4. Repère `message.chat.id` dans la réponse.
 5. Ajoute le token et le chat ID aux Secrets GitHub. Ne les mets jamais dans le code, dans un fichier `.env` publié, ni dans une capture d'écran.
 
-## Planification
-Le workflow s'exécute à la minute 17 de chaque heure UTC (20:17 à Madagascar), plutôt qu'à l'heure pile, car GitHub indique que les workflows programmés peuvent être retardés lors des périodes de forte charge. Tu peux aussi le lancer manuellement depuis l'onglet Actions.
+## Planification et messages Telegram
+Le workflow **XAUUSD & EURUSD hourly analysis** tourne toutes les 15 minutes, aux minutes 07, 22, 37 et 52 de chaque heure. Madagascar (UTC+3) n'a qu'un décalage d'heures entières, donc les minutes sont les mêmes à l'heure locale. Il ne tourne pas à l'heure pile, car GitHub retarde davantage les workflows programmés à ce moment-là.
+
+À chaque passage, le bot n'envoie un message que s'il a quelque chose à dire :
+
+| Message | Quand |
+|---|---|
+| 📊 Rapport d'analyse complet | environ une fois par heure (au premier passage au moins 55 minutes après le précédent), et à chaque lancement manuel |
+| 🚨 Signal d'entrée | dès qu'un signal se confirme, à n'importe quel passage |
+| 🎯 Suivi d'un trade (TP1, TP2, retour à l'entrée, SL) | au passage qui suit le moment où le niveau est touché |
+
+Aucun rapport n'est envoyé quand les deux marchés sont fermés, c'est-à-dire le week-end. Pour recevoir un rapport tout de suite : **Actions → XAUUSD & EURUSD hourly analysis → Run workflow**.
+
+Les horaires ne sont pas garantis : GitHub lance souvent les workflows programmés avec 5 à 30 minutes de retard, et en saute parfois un.
+
+Le workflow **Weekly backtest** tourne le samedi à 06:30 UTC (09:30 à Madagascar) et met à jour la section Backtest du dashboard.
 
 GitHub Actions est gratuit sur les dépôts publics avec les runners standard. Sur les dépôts privés, les minutes sont soumises aux quotas du forfait. Consulte la documentation GitHub à jour.
+
+## CI/CD
+Le workflow **CI/CD** (`.github/workflows/ci-cd.yml`) se lance à chaque push sur `main` :
+1. **Tests** : compilation du code Python, tests unitaires (`tests/`), validité des fichiers JSON du dashboard, syntaxe JavaScript du dashboard ;
+2. **Déploiement** : si les tests passent, le dashboard GitHub Pages est republié immédiatement, sans attendre le prochain passage du bot.
+
+Le code du bot n'a pas besoin d'être déployé : chaque passage programmé utilise automatiquement la dernière version de `main`. Attention : un push qui casse les tests est quand même utilisé au passage suivant. Regarde l'onglet Actions après chaque push, ou passe par une pull request (les tests tournent aussi sur les pull requests, sans déploiement).
+
+Les commits de données que le bot pousse toutes les 15 minutes ne relancent pas ce workflow. Ils empêchent par contre un `git push` direct si tu n'as pas leurs commits en local. Dans ce cas :
+
+```bash
+git pull --rebase origin main
+git push origin main
+```
+
+Lancer les tests en local :
+
+```bash
+.venv/bin/pip install pytest
+.venv/bin/python -m pytest -q tests
+```
 
 ## Données Deriv
 Le projet utilise le WebSocket public Deriv, sans authentification, pour demander les symboles actifs et les bougies historiques. La sélection automatique Gold/XAU doit être vérifiée au premier lancement. Si besoin, ajoute une variable de dépôt `DERIV_SYMBOLS` (ex. `XAUUSD=frxXAUUSD,EURUSD=frxEURUSD`) pour imposer les symboles affichés dans le log `[Deriv] XAUUSD -> ...`.
