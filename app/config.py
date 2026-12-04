@@ -92,6 +92,12 @@ STRATEGY = {
     "range_max_atr": 8.0,
     "range_band": 0.2,        # zones d'entrée : 20 % supérieurs / inférieurs du range
     "range_min_rr": 1.0,      # TP1 (milieu du range) à au moins 1 R
+    # Limite de stop : testée à 2,5 ATR H1, elle fait chuter le résultat de +38 R à +10 R
+    # sur 240 jours (les trades à stop large font partie des gagnants) : pas de limite.
+    "max_sl_atr": None,       # ignorer un signal dont le stop dépasse ce multiple de l'ATR H1
+    # Garde-fou des bots sérieux : après 2 stops dans la journée (UTC) sur un marché,
+    # plus de signal ce jour-là. Sans effet mesurable au backtest (cas rare), gardé par sécurité.
+    "max_losses_per_day": 2,
     "require_h4": False,      # exiger un H4 orienté dans le sens du trade (score >= 15)
     "exit": "partial",        # "partial" : 50 % au TP1 puis stop à l'entrée, reste au TP2
                               # "tp1" : tout fermer au TP1 ; "tp2" : stop à l'entrée au TP1, tout au TP2

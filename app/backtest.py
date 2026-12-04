@@ -106,6 +106,7 @@ def run_market(key, info, frames, begin, params, delay_min=10, log=False, memo=N
     spread = SPREAD.get(key, 0)
     cache = memo if memo is not None else {}
     trades = []
+    history = []  # signaux clôturés, pour les règles qui en dépendent (pertes du jour)
     blocked_until = 0
     skipped_late = 0
 
@@ -127,7 +128,7 @@ def run_market(key, info, frames, begin, params, delay_min=10, log=False, memo=N
                 m = analyze_frames(key, view, decimals, t, True, cache=cache, chart=False)
             except RuntimeError:
                 continue
-            new, _status = sig.detect(m, t, [], params=STRATEGY)
+            new, _status = sig.detect(m, t, history[-10:], params=STRATEGY)
             if not new:
                 continue
 
@@ -153,7 +154,7 @@ def run_market(key, info, frames, begin, params, delay_min=10, log=False, memo=N
             if s["result_r"] is None:
                 break
             trades.append({
-                "market": key, "side": s["side"], "time": s["created_at"],
+                "market": key, "side": s["side"], "time": s["created_at"], "epoch": t,
                 "hour": datetime.fromtimestamp(t, timezone.utc).hour,
                 "entry": round(fill, decimals), "sl": s["sl"], "tp1": s["tp1"], "tp2": s["tp2"],
                 "rr1": s["rr1"], "status": s["status"], "r": s["result_r"],
@@ -162,6 +163,7 @@ def run_market(key, info, frames, begin, params, delay_min=10, log=False, memo=N
             })
             if log:
                 print(f"  {s['created_at'][:16]} {key} {s['side']:5} {s['status']:8} {s['result_r']:+.2f} R")
+            history.append(s)
             blocked_until = s["closed_epoch"] + STRATEGY["cooldown_min"] * 60
     finally:
         STRATEGY.clear()
@@ -192,6 +194,71 @@ def summarize(trades):
     }
 
 
+# Grille de réglages testée par le walk-forward.
+WF_GRID = {
+    "confirmation": ["candle", "strict", "strict_m15"],
+    "tp1_rr_min": [1.5, 2.0],
+    "max_sl_atr": [None, 2.5],
+    "max_losses_per_day": [None, 2],
+}
+
+
+def _grid():
+    import itertools
+    keys = list(WF_GRID)
+    for values in itertools.product(*(WF_GRID[k] for k in keys)):
+        combo = dict(zip(keys, values))
+        combo["min_rr"] = 1.5 if combo["tp1_rr_min"] >= 2 else 1.2
+        yield combo
+
+
+def _label(c):
+    return (f"{c['confirmation']}, TP1≥{c['tp1_rr_min']}R, SL max {c['max_sl_atr'] or '∞'} ATR, "
+            f"pertes/jour {c['max_losses_per_day'] or '∞'}")
+
+
+def walk_forward(data, delay_min=10, train_days=120, test_days=30):
+    """Choisit les réglages sur `train_days`, les applique au mois suivant, et recommence.
+
+    Chaque version est simulée une fois sur toute la période ; les plis ne font
+    que découper ses trades par date (même résultat qu'une simulation par pli)."""
+    memos = {k: {} for k in data}
+    combos = list(_grid())
+    runs = []
+    for c in combos:
+        trades = []
+        for key, (info, frames, begin) in data.items():
+            trades += run_market(key, info, frames, begin, {**STRATEGY, **c}, delay_min, False, memos[key])[0]
+        runs.append((c, trades))
+        print(f"  {_label(c)} : {summarize(trades).get('total_r', 0):+.1f} R", flush=True)
+    baseline = next(t for c, t in runs if all(STRATEGY.get(k) == v for k, v in c.items()))
+
+    begin = min(v[2] for v in data.values())
+    end = max(t["epoch"] for _, tt in runs for t in tt)
+    folds, oos, oos_base = [], [], []
+    start = begin + train_days * 86400
+    while start < end:
+        stop = start + test_days * 86400
+        in_train = lambda t: start - train_days * 86400 <= t["epoch"] < start
+        in_test = lambda t: start <= t["epoch"] < stop
+        best_c, best_tr = max(runs, key=lambda ct: sum(t["r"] for t in ct[1] if in_train(t)))
+        test = [t for t in best_tr if in_test(t)]
+        base = [t for t in baseline if in_test(t)]
+        folds.append({
+            "test_start": datetime.fromtimestamp(start, timezone.utc).date().isoformat(),
+            "chosen": _label(best_c),
+            "train_r": round(sum(t["r"] for t in best_tr if in_train(t)), 1),
+            "test_r": round(sum(t["r"] for t in test), 1), "test_trades": len(test),
+            "current_rules_test_r": round(sum(t["r"] for t in base), 1),
+        })
+        oos += test
+        oos_base += base
+        start = stop
+    return {"folds": folds, "walk_forward": summarize(oos), "current_rules": summarize(oos_base),
+            "versions": [{"rules": _label(c), **{k: v for k, v in summarize(t).items() if k != "by_status"}}
+                         for c, t in runs]}
+
+
 def main():
     ap = argparse.ArgumentParser(description="Backtest des signaux du bot")
     ap.add_argument("--days", type=int, default=180)
@@ -201,10 +268,24 @@ def main():
     ap.add_argument("--markets", default=",".join(MARKETS))
     ap.add_argument("--log", action="store_true")
     ap.add_argument("--save", action="store_true", help="publie le résultat pour le dashboard")
+    ap.add_argument("--walk-forward", action="store_true",
+                    help="choisit les réglages sur 4 mois, teste le mois suivant, et recommence")
     args = ap.parse_args()
 
     api = DerivMarketData()
     data = {k: load_market(api, k, args.days) for k in args.markets.split(",")}
+    if args.walk_forward:
+        res = walk_forward(data, args.delay)
+        print("\n=== Walk-forward (mois jamais vus lors du choix des réglages) ===")
+        for f in res["folds"]:
+            print(f"  à partir du {f['test_start']} : choisi [{f['chosen']}] "
+                  f"→ {f['test_r']:+.1f} R sur {f['test_trades']} trades "
+                  f"(règles actuelles : {f['current_rules_test_r']:+.1f} R)")
+        print(f"  walk-forward : {json.dumps({k: v for k, v in res['walk_forward'].items() if k != 'by_status'})}")
+        print(f"  règles actuelles, mêmes mois : {json.dumps({k: v for k, v in res['current_rules'].items() if k != 'by_status'})}")
+        Path(".cache").mkdir(exist_ok=True)
+        Path(".cache/walk_forward.json").write_text(json.dumps(res, ensure_ascii=False, indent=1))
+        return
     names = list(VARIANTS) if args.compare else (args.variant or ["actuelle"])
 
     memos = {key: {} for key in data}  # analyses par UT partagées entre les versions

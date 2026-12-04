@@ -180,6 +180,21 @@ Ce résultat invite aussi à la prudence sur l'or et l'EUR/USD : les règles ont
 
 **Stratégie range testée (décembre 2026, 180 jours)** : vendre sur une bougie de rejet en haut du range des 48 dernières bougies H1, acheter en bas, quand l'ADX H1 est sous 20 et l'ADX H4 sous 25. Résultats : or −10,0 R (16 trades, 12 % gagnants), EUR/USD −8,3 R, GBP/USD −2,1 R, AUD/USD −5,6 R, GBP/JPY −4,0 R, USD/JPY +6,7 R, EUR/JPY +29,8 R (presque entièrement sur la seconde moitié). Perdante sur la plupart des marchés : elle reste désactivée (`range_enabled` dans `STRATEGY`). Sur ces marchés, les bords de range cassent plus souvent qu'ils ne rejettent.
 
+### Walk-forward (décembre 2026, 240 jours, or + EUR/USD)
+`python -m app.backtest --days 240 --walk-forward` choisit, parmi 24 réglages (type de confirmation, TP1 à 1,5 ou 2 R, stop limité ou non à 2,5 ATR H1, limite de 2 pertes par jour ou non), le meilleur sur les 4 mois précédents, puis l'applique au mois suivant sans le modifier, et recommence. Chaque mois de test est donc « jamais vu » au moment du choix.
+
+| Mois de test (à partir du) | Réglages choisis sur les 4 mois d'avant | Résultat du mois |
+|---|---|---|
+| 06/08/2026 | rejet M15, TP1 ≥ 1,5 R | +5,7 R (16 trades) |
+| 05/09/2026 | rejet M15, TP1 ≥ 1,5 R | +6,9 R (19 trades) |
+| 05/10/2026 | rejet M15, TP1 ≥ 2 R | +0,8 R (18 trades) |
+| 04/11/2026 | rejet M15 ou BOS M5, TP1 ≥ 2 R | +9,3 R (20 trades) |
+| **Total hors échantillon** | | **+22,7 R sur 73 trades, 56 % de gagnants, pire baisse 4 R** |
+
+Les quatre mois sont gagnants alors que les réglages étaient choisis sans les connaître : l'avantage ne vient pas seulement d'un réglage trouvé après coup. Le résultat plus élevé des règles actuelles sur ces mêmes mois (+31,4 R) est en partie optimiste, puisqu'elles ont été choisies en connaissant cette période.
+
+Autres conclusions : limiter le stop à 2,5 ATR H1 fait chuter le résultat (+38 R → +10 R sur 240 jours) et n'est pas retenu ; la limite de 2 pertes par jour ne change rien au backtest mais est gardée comme garde-fou.
+
 Limites du backtest : Deriv ne fournit qu'un an d'historique en D1, donc l'EMA200 D1 est calculée sur moins de bougies au début de la période ; le spread réel varie (il s'élargit pendant les annonces) ; quelques mois de données donnent une estimation, pas une garantie.
 
 ## Limites

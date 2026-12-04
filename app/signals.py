@@ -100,6 +100,13 @@ def _blocked(m, now, signals, p):
         closed = s.get("closed_epoch")
         if s["market"] == key and closed and now - closed < p["cooldown_min"] * 60:
             return "Pause après le dernier signal"
+    limit = p.get("max_losses_per_day")
+    if limit:
+        day = now // 86400
+        losses = sum(1 for s in signals if s["market"] == key and s.get("status") == "sl"
+                     and s.get("closed_epoch") and s["closed_epoch"] // 86400 == day)
+        if losses >= limit:
+            return f"{losses} stops touchés aujourd'hui sur ce marché : pause jusqu'à demain"
     hour = datetime.fromtimestamp(now, timezone.utc).hour
     if p["sessions"] and not (p["sessions"][0] <= hour < p["sessions"][1]):
         return "Hors des sessions de Londres et New York : pas de nouveau signal"
@@ -207,6 +214,10 @@ def _make_signal(m, now, p, bull, stop, tp1, tp2, zone, reasons, min_rr, kind):
     risk = sgn * (price - stop)
     if risk <= 0:
         return None, "Prix au-delà de l'invalidation : setup annulé"
+    atr_h1 = m["timeframes"]["H1"].get("atr14") or 0
+    if p.get("max_sl_atr") and atr_h1 and risk > p["max_sl_atr"] * atr_h1:
+        return None, (f"Stop trop large ({risk / atr_h1:.1f} ATR H1, max {p['max_sl_atr']}) : "
+                      "signal ignoré")
     rr1 = sgn * (tp1 - price) / risk
     rr2 = sgn * (tp2 - price) / risk
     if rr1 < min_rr:

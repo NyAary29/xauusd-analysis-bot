@@ -131,3 +131,24 @@ def test_range_waits_in_the_middle():
     c = {"open": 1.0850, "high": 1.0855, "low": 1.0845, "close": 1.0852}
     s, status = sig.detect(_range_market(c, c), 10_000, [])
     assert s is None and "attente d'un bord" in status
+
+
+def test_stop_too_wide_is_ignored():
+    prev = {"open": 1.0886, "high": 1.0895, "low": 1.0884, "close": 1.0893}
+    last = {"open": 1.0893, "high": 1.0899, "low": 1.0884, "close": 1.0885}
+    params = {**sig.STRATEGY, "max_sl_atr": 0.5}
+    s, status = sig.detect(_range_market(last, prev), 10_000, [], params)
+    assert s is None and "Stop trop large" in status
+
+
+def test_daily_loss_limit_blocks_market():
+    prev = {"open": 1.0886, "high": 1.0895, "low": 1.0884, "close": 1.0893}
+    last = {"open": 1.0893, "high": 1.0899, "low": 1.0884, "close": 1.0885}
+    now = 86_400 * 10 + 50_000
+    losses = [{"market": "EURUSD", "status": "sl", "closed_epoch": now - 3600 * i, "side": "VENTE"}
+              for i in (1, 2)]
+    params = {**sig.STRATEGY, "max_losses_per_day": 2, "cooldown_min": 0}
+    s, status = sig.detect(_range_market(last, prev), now, losses, params)
+    assert s is None and "stops touchés aujourd'hui" in status
+    s, _ = sig.detect(_range_market(last, prev), now, losses[:1], params)
+    assert s is not None
