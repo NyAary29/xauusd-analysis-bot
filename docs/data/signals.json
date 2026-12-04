@@ -1,9 +1,52 @@
 {
  "last_report_at": "2026-12-04T14:31:38.806860+00:00",
- "signals": [],
+ "signals": [
+  {
+   "id": "EURUSD-1796397394",
+   "market": "EURUSD",
+   "label": "EUR/USD",
+   "emoji": "💶",
+   "kind": "tendance",
+   "side": "VENTE",
+   "direction": -1,
+   "decimals": 5,
+   "pip": 0.0001,
+   "entry": 1.083,
+   "max_entry": 1.08254,
+   "sl": 1.08531,
+   "tp1": 1.07838,
+   "tp2": 1.07607,
+   "rr1": 2.0,
+   "rr2": 3.0,
+   "risk": 0.00231,
+   "zone": [
+    1.08263,
+    1.08337
+   ],
+   "bias": "Baissier modéré",
+   "score": -30,
+   "confirmation": "bougie M15 englobante baissière",
+   "created_epoch": 1796397394,
+   "created_at": "2026-12-04T15:16:34+00:00",
+   "valid_until": "2026-12-04T15:46:34+00:00",
+   "status": "actif",
+   "status_label": "En cours",
+   "stop_current": 1.08531,
+   "per_001": {
+    "sl": 2.31,
+    "tp1": 4.62,
+    "tp2": 6.93
+   },
+   "exit": "partial",
+   "news_warning": null,
+   "result_r": null,
+   "closed_epoch": null,
+   "closed_at": null
+  }
+ ],
  "stats": {
-  "total": 0,
-  "open": 0,
+  "total": 1,
+  "open": 1,
   "closed": 0,
   "win_rate": null,
   "total_r": 0,
