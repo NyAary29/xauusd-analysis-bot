@@ -69,6 +69,7 @@ def main():
     for key, m in report["markets"].items():
         if "error" not in m:
             m["news_block"] = news.blocking_event(events, key, now)
+            m["news_near"] = news.nearby_event(events, key, now)
             m["events"] = news.upcoming(events, key, now)
     report["news_filter"] = events is not None
     # Cours USD/devise (USD/JPY…) pour convertir en $ la valeur des paires croisées.

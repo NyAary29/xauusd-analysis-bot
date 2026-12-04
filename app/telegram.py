@@ -147,6 +147,8 @@ def format_signal(s):
     ]
     if s.get("max_entry") is not None:
         lines.append(f"⛔ Ne pas entrer si le prix est {above} de <b>{px(s['max_entry'], d)}</b>")
+    if s.get("news_warning"):
+        lines.append(f"⚠️ <b>{escape(s['news_warning'])}</b>")
     lines += [
         f"🕒 {mg_time(s['created_at'])} (Madagascar) · valable jusqu'à {mg_time(s['valid_until'], False)}",
         "",

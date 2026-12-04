@@ -80,7 +80,9 @@ def test_same_candle_sl_and_tp1_counts_as_loss():
 
 def test_news_blocks_only_relevant_currency():
     events = [{"epoch": 10_000, "currency": "EUR", "title": "ECB Press Conference"}]
-    assert news.blocking_event(events, "EURUSD", 10_000 - 600)
+    assert news.blocking_event(events, "EURUSD", 10_000 - 300)
+    assert news.blocking_event(events, "EURUSD", 10_000 - 1200) is None  # 20 min avant : averti, pas bloqué
+    assert news.nearby_event(events, "EURUSD", 10_000 - 1200)
     assert news.blocking_event(events, "XAUUSD", 10_000) is None
     assert news.blocking_event(events, "EURUSD", 10_000 + 3600) is None
     assert news.blocking_event(None, "EURUSD", 10_000) is None

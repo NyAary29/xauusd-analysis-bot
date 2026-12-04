@@ -8,8 +8,9 @@ from datetime import datetime, timezone
 import requests
 
 FEED = "https://nfs.faireconomy.media/ff_calendar_thisweek.json"
-BEFORE_MIN = 30   # pas de nouveau signal dans les 30 min avant l'annonce…
-AFTER_MIN = 30    # … ni dans les 30 min après
+BEFORE_MIN = 10   # pas de nouveau signal dans les 10 min avant l'annonce…
+AFTER_MIN = 15    # … ni dans les 15 min après (pic de volatilité, spread élargi)
+WARN_MIN = 60     # dans l'heure autour de l'annonce : signal envoyé avec un avertissement
 def _currencies():
     """Devises dont les annonces font bouger chaque marché (l'or réagit à l'USD)."""
     from .config import ALL_MARKETS
@@ -47,6 +48,14 @@ def blocking_event(events, key, now):
     for e in events or []:
         if e["currency"] in CURRENCIES.get(key, {"USD"}) and \
                 e["epoch"] - BEFORE_MIN * 60 <= now <= e["epoch"] + AFTER_MIN * 60:
+            return e
+    return None
+
+
+def nearby_event(events, key, now, minutes=WARN_MIN):
+    """Annonce proche (sans bloquer) : le signal part avec un avertissement."""
+    for e in events or []:
+        if e["currency"] in CURRENCIES.get(key, {"USD"}) and abs(e["epoch"] - now) <= minutes * 60:
             return e
     return None
 

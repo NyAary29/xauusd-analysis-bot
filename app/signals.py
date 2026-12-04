@@ -188,6 +188,16 @@ def _detect_range(m, now, p):
     return None, "Prix au bord du range, en attente d'une bougie de rejet M15"
 
 
+def _news_warning(e, now):
+    if not e:
+        return None
+    when = datetime.fromtimestamp(e["epoch"], timezone.utc) + timedelta(hours=3)
+    mins = round((e["epoch"] - now) / 60)
+    rel = f"dans {mins} min" if mins > 0 else f"il y a {-mins} min"
+    return (f"Annonce {e['currency']} « {e['title']} » à {when:%H:%M} ({rel}) : "
+            "forte volatilité possible, spread élargi.")
+
+
 def _make_signal(m, now, p, bull, stop, tp1, tp2, zone, reasons, min_rr, kind):
     key = m["key"]
     price = m["price"]
@@ -236,6 +246,7 @@ def _make_signal(m, now, p, bull, stop, tp1, tp2, zone, reasons, min_rr, kind):
         "stop_current": round(stop, d),
         "per_001": value_per_001(key, price, stop, tp1, tp2, m.get("usd_rates")),
         "exit": p.get("exit", "partial"),
+        "news_warning": _news_warning(m.get("news_near"), now),
         "result_r": None,
         "closed_epoch": None,
         "closed_at": None,
