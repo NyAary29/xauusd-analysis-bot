@@ -15,17 +15,11 @@ def test_swing_points_finds_obvious_pivots():
     assert lows == [(6, 0.5)]
 
 
-def test_gold_is_high_risk_on_small_account():
-    money = {"capital": 20, "risk_pct": 5, "min_lot": 0.01, "lot_step": 0.01, "max_lot": 100}
-    mo = sig.size_position("XAUUSD", 3650, 3667, 3616, 3600, money)
-    assert mo["mode"] == "eleve" and mo["lot"] == 0.01
-    assert mo["loss_sl"] == 17.0 and mo["capital_needed"] == 340
-
-
-def test_eurusd_within_limit_on_small_account():
-    money = {"capital": 20, "risk_pct": 5, "min_lot": 0.01, "lot_step": 0.01, "max_lot": 100}
-    mo = sig.size_position("EURUSD", 1.0820, 1.0830, 1.0800, 1.0790, money)
-    assert mo["mode"] == "normal" and mo["loss_sl"] <= mo["max_loss"]
+def test_value_per_001_lot():
+    v = sig.value_per_001("XAUUSD", 3650, 3667, 3616, 3600)
+    assert v == {"sl": 17.0, "tp1": 34.0, "tp2": 50.0}
+    v = sig.value_per_001("EURUSD", 1.0820, 1.0830, 1.0800, 1.0790)
+    assert v["sl"] == 1.0 and v["tp1"] == 2.0
 
 
 def _m15(last, prev):
@@ -47,7 +41,7 @@ def test_plain_green_candle_is_not_enough():
 def _signal(direction=1):
     return {"direction": direction, "created_epoch": 0, "entry": 100.0, "sl": 99.0 if direction > 0 else 101.0,
             "tp1": 102.0 if direction > 0 else 98.0, "tp2": 103.0 if direction > 0 else 97.0,
-            "rr1": 2.0, "rr2": 3.0, "risk": 1.0, "status": "actif", "money": {}}
+            "rr1": 2.0, "rr2": 3.0, "risk": 1.0, "status": "actif", "pip": 0.1}
 
 
 def _m5(rows):
@@ -64,7 +58,19 @@ def test_track_stop_loss():
 def test_track_tp1_then_breakeven():
     s = _signal()
     events = sig.track(s, _m5([(100, 102.1, 99.9, 101.5), (101.5, 101.6, 99.9, 100.1)]), 900)
-    assert events == ["tp1", "be"] and s["result_r"] == 1.0
+    assert events == ["tp1", "be"] and s["result_r"] == 1.0 and s["result_pips"] == 10.0
+
+
+def test_exit_tp1_closes_everything():
+    s = {**_signal(), "exit": "tp1"}
+    assert sig.track(s, _m5([(100, 102.1, 99.9, 101.5)]), 600) == ["tp1_full"]
+    assert s["result_r"] == 2.0
+
+
+def test_exit_tp2_keeps_full_position():
+    s = {**_signal(), "exit": "tp2"}
+    events = sig.track(s, _m5([(100, 102.1, 99.9, 101.5), (101.5, 103.2, 101, 103)]), 900)
+    assert events == ["tp1_be", "tp2"] and s["result_r"] == 3.0
 
 
 def test_same_candle_sl_and_tp1_counts_as_loss():
@@ -80,8 +86,8 @@ def test_news_blocks_only_relevant_currency():
     assert news.blocking_event(None, "EURUSD", 10_000) is None
 
 
-def test_stats_split_by_risk():
-    a = {**_signal(), "status": "sl", "result_r": -1.0, "result_usd": -1.0, "money": {"mode": "normal"}}
-    b = {**_signal(), "status": "tp2", "result_r": 2.5, "result_usd": 40.0, "money": {"mode": "eleve"}}
+def test_stats_by_market():
+    a = {**_signal(), "market": "EURUSD", "status": "sl", "result_r": -1.0}
+    b = {**_signal(), "market": "XAUUSD", "status": "tp2", "result_r": 2.5}
     st = sig.stats([a, b])
-    assert st["normal"]["total_r"] == -1.0 and st["eleve"]["total_r"] == 2.5 and st["closed"] == 2
+    assert st["total_r"] == 1.5 and st["by_market"] == {"EURUSD": -1.0, "XAUUSD": 2.5}

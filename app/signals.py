@@ -2,20 +2,18 @@
 
 Un signal naît quand, pour un marché au biais au moins « modéré » :
 1. le prix est revenu dans la zone du plan (sur l'une des 4 dernières bougies M15) ;
-2. une confirmation apparaît : bougie M15 clôturée dans le sens du biais et
-   dans/au-delà de la zone, ou BOS/CHoCH M5 dans le sens du biais ;
+2. une confirmation apparaît (config.STRATEGY["confirmation"]) ;
 3. le prix n'a pas dépassé l'invalidation et le TP1 offre au moins min_rr ;
-4. filtres : sessions, ADX H1, pas d'annonce économique majeure à ±30 min.
+4. filtres : H4 aligné, sessions, ADX H1, pas d'annonce majeure à ±30 min.
 Les règles sont dans config.STRATEGY.
 
-Le résultat est suivi sur les bougies M5 : SL touché, ou TP1 atteint (le stop
-passe alors au prix d'entrée), puis TP2 ou retour à l'entrée.
-Gain mesuré : 50 % de la position fermée au TP1, le reste au TP2 ou à l'entrée.
+Le résultat est suivi sur les bougies M5 selon la sortie choisie
+(config.STRATEGY["exit"]) : SL touché, ou TP1 atteint (le stop passe alors au
+prix d'entrée), puis TP2 ou retour à l'entrée.
 """
-import math
 from datetime import datetime, timedelta, timezone
 
-from .config import MARKETS, MONEY, STRATEGY
+from .config import MARKETS, STRATEGY
 
 VALIDITY_MIN = 30          # durée pendant laquelle l'entrée au prix indiqué reste pertinente
 TRACK_MAX_HOURS = 72       # un signal encore ouvert après ce délai est clôturé au prix du marché
@@ -26,6 +24,7 @@ LABELS = {
     "actif": "En cours",
     "tp1": "TP1 atteint · stop à l'entrée",
     "tp1_full": "TP1 atteint · position fermée",
+    "tp1_be": "TP1 atteint · stop à l'entrée",
     "tp2": "TP2 atteint",
     "be": "TP1 puis retour à l'entrée",
     "sl": "Stop loss touché",
@@ -33,37 +32,12 @@ LABELS = {
 }
 
 
-def size_position(key, entry, sl, tp1, tp2, money=MONEY):
-    """Lot conseillé et montants en $ (cotation en USD : gain = lot × contrat × écart).
-
-    Le lot est le plus grand qui garde la perte au SL sous RISK_PCT % du capital.
-    Si même le lot minimum dépasse cette perte, le signal reste un vrai signal,
-    marqué « risque élevé » avec la perte réelle en $ et en % du capital."""
-    contract = MARKETS[key]["contract"]
-    step, min_lot = money["lot_step"], money["min_lot"]
-    sl_dist, tp1_dist, tp2_dist = abs(entry - sl), abs(tp1 - entry), abs(tp2 - entry)
-    max_loss = money["capital"] * money["risk_pct"] / 100
-
-    lot_risk = math.floor(max_loss / (contract * sl_dist) / step + 1e-9) * step if sl_dist else min_lot
-    lot = round(min(money["max_lot"], max(min_lot, lot_risk)), 2)
-    loss = lot * contract * sl_dist
-    too_risky = loss > max_loss + 1e-9
-    min_loss = min_lot * contract * sl_dist
-    return {
-        "lot": lot,
-        "mode": "eleve" if too_risky else "normal",
-        "gain_tp1": round(lot * contract * tp1_dist, 2),
-        "gain_tp2": round(lot * contract * tp2_dist, 2),
-        "loss_sl": round(loss, 2),
-        "risk_pct": round(100 * loss / money["capital"], 1) if money["capital"] else None,
-        "max_loss": round(max_loss, 2),
-        "capital": money["capital"],
-        "capital_needed": (math.ceil(min_loss / (money["risk_pct"] / 100) / 10) * 10
-                           if money["risk_pct"] else None),
-        "too_risky": too_risky,
-        # Avec moins de 2 lots minimum, impossible de fermer 50 % : sortie totale au TP1.
-        "full_exit": lot < 2 * min_lot - 1e-9,
-    }
+def value_per_001(key, entry, sl, tp1, tp2):
+    """Gain ou perte en $ pour 0.01 lot (cotation en USD : lot × contrat × écart),
+    pour que chacun choisisse son lot selon son propre risque."""
+    unit = 0.01 * MARKETS[key]["contract"]
+    return {"sl": round(unit * abs(entry - sl), 2), "tp1": round(unit * abs(tp1 - entry), 2),
+            "tp2": round(unit * abs(tp2 - entry), 2)}
 
 
 def iso(epoch):
@@ -123,6 +97,10 @@ def detect(m, now, signals, params=None):
     hour = datetime.fromtimestamp(now, timezone.utc).hour
     if p["sessions"] and not (p["sessions"][0] <= hour < p["sessions"][1]):
         return None, "Hors des sessions de Londres et New York : pas de nouveau signal"
+    if p.get("require_h4"):
+        h4 = m["timeframes"]["H4"]["score"]
+        if h4 * m["direction"] < 15:
+            return None, f"H4 pas aligné avec le biais (score {h4:+d}) : pas d'entrée"
     news = m.get("news_block")
     if news:
         when = datetime.fromtimestamp(news["epoch"], timezone.utc) + timedelta(hours=3)
@@ -161,7 +139,7 @@ def detect(m, now, signals, params=None):
     max_entry = (tp1 + p["min_rr"] * stop) / (1 + p["min_rr"])
 
     d = m["decimals"]
-    money = size_position(key, price, stop, tp1, tp2)
+    exit_mode = p.get("exit", "partial")
     signal = {
         "id": f"{key}-{now}",
         "market": key,
@@ -189,7 +167,8 @@ def detect(m, now, signals, params=None):
         "status": "actif",
         "status_label": LABELS["actif"],
         "stop_current": round(stop, d),
-        "money": money,
+        "per_001": value_per_001(key, price, stop, tp1, tp2),
+        "exit": exit_mode,
         "result_r": None,
         "result_usd": None,
         "closed_epoch": None,
@@ -204,11 +183,9 @@ def _close(s, status, epoch, result_r):
     s["closed_epoch"] = int(epoch)
     s["closed_at"] = iso(int(epoch))
     s["result_r"] = round(result_r, 2)
-    money = s.get("money")
-    if money:
-        exact = {"tp1_full": money["gain_tp1"], "sl": -money["loss_sl"]}
-        # result_r est mesuré au prix d'entrée du signal : en $ via la perte au SL (= 1 R).
-        s["result_usd"] = round(exact.get(status, result_r * money["loss_sl"]), 2)
+    pip = s.get("pip")
+    if pip and s.get("risk"):
+        s["result_pips"] = round(result_r * s["risk"] / pip, 1)
 
 
 def track(s, m5_frame, now):
@@ -233,7 +210,8 @@ def track(s, m5_frame, now):
                 _close(s, "sl", c.epoch, -1.0)
                 events.append(s["status"])
                 break
-            if hit(s["tp1"], favorable) and s.get("money", {}).get("full_exit"):
+            exit_mode = s.get("exit", "partial")
+            if hit(s["tp1"], favorable) and exit_mode == "tp1":
                 _close(s, "tp1_full", c.epoch, s["rr1"])
                 events.append("tp1_full")
                 break
@@ -242,28 +220,31 @@ def track(s, m5_frame, now):
                 s["status_label"] = LABELS["tp1"]
                 s["stop_current"] = s["entry"]
                 s["tp1_epoch"] = int(c.epoch)
-                events.append("tp1")
+                events.append("tp1" if exit_mode == "partial" else "tp1_be")
                 continue
         if s["status"] == "tp1":
+            # partial : 50 % fermés au TP1 ; tp2 : toute la position vise le TP2.
+            part = 0.5 if s.get("exit", "partial") == "partial" else 0.0
             if hit(s["tp2"], favorable):
-                _close(s, "tp2", c.epoch, (s["rr1"] + s["rr2"]) / 2)
+                _close(s, "tp2", c.epoch, part * s["rr1"] + (1 - part) * s["rr2"])
                 events.append("tp2")
                 break
             if stopped(s["entry"], adverse):
-                _close(s, "be", c.epoch, s["rr1"] / 2)
+                _close(s, "be", c.epoch, part * s["rr1"])
                 events.append("be")
                 break
 
     if s["status"] in OPEN_STATES and now - s["created_epoch"] > TRACK_MAX_HOURS * 3600:
         price = last_close if last_close is not None else s["entry"]
         open_r = sgn * (price - s["entry"]) / s["risk"] if s["risk"] else 0
-        result = s["rr1"] / 2 + open_r / 2 if s["status"] == "tp1" else open_r
+        part = 0.5 if s.get("exit", "partial") == "partial" else 0.0
+        result = part * s["rr1"] + (1 - part) * max(open_r, 0) if s["status"] == "tp1" else open_r
         _close(s, "timeout", now, result)
         events.append("timeout")
     return events
 
 
-def _stats(signals):
+def stats(signals):
     closed = [s for s in signals if s["result_r"] is not None]
     wins = [s for s in closed if s["result_r"] > 0]
     return {
@@ -272,17 +253,11 @@ def _stats(signals):
         "closed": len(closed),
         "win_rate": round(100 * len(wins) / len(closed)) if closed else None,
         "total_r": round(sum(s["result_r"] for s in closed), 2) if closed else 0,
-        "total_usd": round(sum(s.get("result_usd") or 0 for s in closed), 2),
+        "by_market": {
+            key: round(sum(s["result_r"] for s in closed if s["market"] == key), 2)
+            for key in sorted({s["market"] for s in closed})
+        },
     }
-
-
-def stats(signals):
-    """Bilan global, puis séparé selon que le risque respectait ta limite ou non."""
-    mode = lambda s: (s.get("money") or {}).get("mode", "normal")
-    out = _stats(signals)
-    out["normal"] = _stats([s for s in signals if mode(s) == "normal"])
-    out["eleve"] = _stats([s for s in signals if mode(s) == "eleve"])
-    return out
 
 
 def trim(signals):

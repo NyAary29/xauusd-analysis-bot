@@ -1,5 +1,4 @@
 """Paramètres des marchés et des unités de temps analysés."""
-import os
 
 # Marchés analysés. `symbols` et `names` servent à retrouver le bon instrument
 # dans la liste `active_symbols` de Deriv (sans prendre « Gold Basket », etc.).
@@ -20,23 +19,6 @@ MARKETS = {
         "pip": 0.0001,
         "contract": 100000,    # Deriv MT5 : 1 lot = 100 000 €, 0.01 lot = 0,10 $ par pip
     },
-}
-
-# Gestion du compte (Deriv MT5). Modifiable sans toucher au code avec les
-# variables de dépôt GitHub CAPITAL_USD et RISK_PCT.
-def _env_float(name, default):
-    try:
-        return float(os.getenv(name, "") or default)
-    except ValueError:
-        return default
-
-
-MONEY = {
-    "capital": _env_float("CAPITAL_USD", 20),   # capital du compte de trading, en $
-    "risk_pct": _env_float("RISK_PCT", 5),      # perte maximale souhaitée par trade, en % du capital
-    "min_lot": 0.01,
-    "lot_step": 0.01,
-    "max_lot": 100.0,
 }
 
 # Unités de temps, de la plus haute à la plus basse : (secondes, bougies demandées).
@@ -81,6 +63,9 @@ STRATEGY = {
     "sessions": None,         # heures UTC autorisées, ex. (7, 20) ; None = toute la journée
     "min_adx_h1": 0,          # ADX H1 minimal (0 = pas de filtre)
     "cooldown_min": 120,      # pause sur un marché après la clôture d'un signal
+    "require_h4": False,      # exiger un H4 orienté dans le sens du trade (score >= 15)
+    "exit": "partial",        # "partial" : 50 % au TP1 puis stop à l'entrée, reste au TP2
+                              # "tp1" : tout fermer au TP1 ; "tp2" : stop à l'entrée au TP1, tout au TP2
 }
 
 # Nombre de bougies H1 envoyées au graphique du dashboard.

@@ -88,79 +88,61 @@ def mg_time(iso_str, with_date=True):
     return dt.strftime("%d/%m/%Y %H:%M" if with_date else "%H:%M")
 
 
-def _dist(s, a, b):
-    """Écart entre deux prix, en points et en pips."""
-    diff = abs(a - b)
-    pip = s.get("pip")
-    txt = f"{diff:.{s['decimals']}f}"
-    return f"{txt} soit {diff / pip:.0f} pips" if pip else txt
-
-
 def _usd(x):
     return f"{x:.2f} $"
+
+
+def _pips(s, a, b):
+    pip = s.get("pip")
+    return f"{abs(a - b) / pip:.0f} pips" if pip else f"{abs(a - b):.{s['decimals']}f}"
+
+
+EXIT_TEXT = {
+    "partial": ("fermer 50 % et monter le SL à l'entrée", "reste de la position"),
+    "tp1": ("fermer toute la position", None),
+    "tp2": ("monter le SL à l'entrée, garder la position", "fermer toute la position"),
+}
 
 
 def format_signal(s):
     icon = "🟢" if s["direction"] > 0 else "🔴"
     d = s["decimals"]
-    mo = s.get("money") or {}
-    high = mo.get("mode") == "eleve"
     above = "au-dessus" if s["direction"] > 0 else "en dessous"
+    at_tp1, at_tp2 = EXIT_TEXT.get(s.get("exit", "partial"), EXIT_TEXT["partial"])
     lines = [
-        f"🚨 <b>SIGNAL {s['side']} · {escape(s['market'])}</b> {icon}"
-        + (" · ⚠️ <b>RISQUE ÉLEVÉ</b>" if high else ""),
-    ]
-    if high:
-        lines.append(f"⚠️ Au lot minimum (0.01), le SL fait perdre <b>{_usd(mo['loss_sl'])}</b>, soit "
-                     f"<b>{mo['risk_pct']:.0f} % de ton capital</b> (ta limite : {_usd(mo['max_loss'])}). "
-                     f"À toi de décider si tu le prends.")
-    lines += [
+        f"🚨 <b>SIGNAL {s['side']} · {escape(s['market'])}</b> {icon}",
         "",
-        f"💰 <b>Prix d'entrée : {px(s['entry'], d)}</b> (au marché)",
+        f"💰 <b>Entrée : {px(s['entry'], d)}</b> (au marché)",
     ]
     if s.get("max_entry") is not None:
-        lines.append(f"⛔ Ne pas entrer si le prix est {above} de <b>{px(s['max_entry'], d)}</b> "
-                     f"(le TP1 ne vaudrait plus le risque)")
+        lines.append(f"⛔ Ne pas entrer si le prix est {above} de <b>{px(s['max_entry'], d)}</b>")
     lines += [
-        f"🕒 Signal : <b>{mg_time(s['created_at'])}</b> (heure de Madagascar)",
-        f"⌛ Valable jusqu'à {mg_time(s['valid_until'], False)}",
-    ]
-    if mo:
-        lines += ["", f"📦 <b>Lot : {mo['lot']:.2f}</b> (Deriv MT5)"]
-    lines += [
+        f"🕒 {mg_time(s['created_at'])} (Madagascar) · valable jusqu'à {mg_time(s['valid_until'], False)}",
         "",
-        f"🛑 <b>SL : {px(s['sl'], d)}</b> ({_dist(s, s['entry'], s['sl'])})"
-        + (f" → perte <b>-{_usd(mo['loss_sl'])}</b>" if mo else ""),
+        f"🛑 <b>SL : {px(s['sl'], d)}</b> ({_pips(s, s['entry'], s['sl'])})",
+        f"🎯 <b>TP1 : {px(s['tp1'], d)}</b> ({_pips(s, s['tp1'], s['entry'])} · {s['rr1']} R) → {at_tp1}",
     ]
-    if mo and mo.get("full_exit"):
-        lines.append(f"🎯 <b>TP : {px(s['tp1'], d)}</b> ({s['rr1']} R)"
-                     f" → gain <b>+{_usd(mo['gain_tp1'])}</b> · fermer toute la position")
-    else:
-        lines.append(f"🎯 <b>TP1 : {px(s['tp1'], d)}</b> ({s['rr1']} R)"
-                     + (f" → +{_usd(mo['gain_tp1'])}" if mo else "")
-                     + " · fermer 50 % et monter le SL à l'entrée")
-        lines.append(f"🎯 <b>TP2 : {px(s['tp2'], d)}</b> ({s['rr2']} R)"
-                     + (f" → +{_usd(mo['gain_tp2'])}" if mo else ""))
-
-    if mo:
-        lines.append("")
-        lines.append(f"💼 Capital {mo['capital']:.0f} $ · risque de ce trade : {mo['risk_pct']} % "
-                     f"(max {mo['max_loss']:.2f} $)")
-
+    if at_tp2:
+        lines.append(f"🎯 <b>TP2 : {px(s['tp2'], d)}</b> ({_pips(s, s['tp2'], s['entry'])} · {s['rr2']} R) → {at_tp2}")
+    v = s.get("per_001")
+    if v:
+        lines += ["", f"📦 Pour 0.01 lot : SL <b>-{_usd(v['sl'])}</b> · TP1 <b>+{_usd(v['tp1'])}</b>"
+                  + (f" · TP2 +{_usd(v['tp2'])}" if at_tp2 else "")
+                  + " (à multiplier selon ton lot)"]
     lines += [
         "",
         f"📌 Confirmation : {escape(s['confirmation'])}",
         f"📊 Biais : {escape(s['bias'])} (score {s['score']:+d}) · zone {px(s['zone'][0], d)} – {px(s['zone'][1], d)}",
         "",
-        "<i>Signal automatique et indicatif, pas un conseil en investissement. "
-        "Vérifie le prix sur MT5 avant d'entrer.</i>",
+        "<i>Signal automatique, pas un conseil en investissement. Vérifie le prix sur MT5 avant d'entrer.</i>",
     ]
     return "\n".join(lines)
 
 
 EVENT_TEXT = {
     "tp1": "🎯 TP1 atteint : sécurise 50 % et remonte le SL au prix d'entrée.",
-    "tp1_full": "🎯 TP atteint : ferme toute la position, trade terminé.",
+    "tp1_full": "🎯 TP1 atteint : ferme toute la position, trade terminé.",
+    "tp1_be": "🎯 TP1 atteint : monte le SL au prix d'entrée et laisse courir vers le TP2.",
     "tp2": "🏆 TP2 atteint : trade terminé.",
     "be": "↩️ Retour au prix d'entrée après le TP1 : trade terminé sans perte sur le reste.",
     "sl": "🛑 Stop loss touché : trade terminé.",
@@ -175,9 +157,9 @@ def format_event(s, event):
         EVENT_TEXT[event],
     ]
     if s.get("result_r") is not None:
-        usd = s.get("result_usd")
+        pips = s.get("result_pips")
         lines.append(f"Résultat : <b>{s['result_r']:+} R</b>"
-                     + (f" soit <b>{usd:+.2f} $</b>" if usd is not None else ""))
+                     + (f" ({pips:+.0f} pips)" if pips is not None else ""))
     return "\n".join(lines)
 
 
