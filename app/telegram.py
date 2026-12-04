@@ -104,17 +104,16 @@ def format_signal(s):
     icon = "🟢" if s["direction"] > 0 else "🔴"
     d = s["decimals"]
     mo = s.get("money") or {}
-    demo = mo.get("mode") == "demo"
+    high = mo.get("mode") == "eleve"
     above = "au-dessus" if s["direction"] > 0 else "en dessous"
     lines = [
         f"🚨 <b>SIGNAL {s['side']} · {escape(s['market'])}</b> {icon}"
-        + (" · 🧪 <b>DÉMO</b>" if demo else " · 💵 RÉEL"),
+        + (" · ⚠️ <b>RISQUE ÉLEVÉ</b>" if high else ""),
     ]
-    if demo:
-        lines.append(f"<i>Trop gros pour ton capital de {mo['capital']:.0f} $ : même au lot minimum, le SL "
-                     f"coûterait {_usd(mo['loss_sl'])}. À suivre sur ton compte démo Deriv uniquement. "
-                     f"Il faudrait environ {mo['capital_needed']:.0f} $ pour prendre ce trade "
-                     f"en réel avec ta limite de risque.</i>")
+    if high:
+        lines.append(f"⚠️ Au lot minimum (0.01), le SL fait perdre <b>{_usd(mo['loss_sl'])}</b>, soit "
+                     f"<b>{mo['risk_pct']:.0f} % de ton capital</b> (ta limite : {_usd(mo['max_loss'])}). "
+                     f"À toi de décider si tu le prends.")
     lines += [
         "",
         f"💰 <b>Prix d'entrée : {px(s['entry'], d)}</b> (au marché)",

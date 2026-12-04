@@ -15,17 +15,17 @@ def test_swing_points_finds_obvious_pivots():
     assert lows == [(6, 0.5)]
 
 
-def test_gold_is_demo_on_small_account():
+def test_gold_is_high_risk_on_small_account():
     money = {"capital": 20, "risk_pct": 5, "min_lot": 0.01, "lot_step": 0.01, "max_lot": 100}
     mo = sig.size_position("XAUUSD", 3650, 3667, 3616, 3600, money)
-    assert mo["mode"] == "demo" and mo["lot"] == 0.01
+    assert mo["mode"] == "eleve" and mo["lot"] == 0.01
     assert mo["loss_sl"] == 17.0 and mo["capital_needed"] == 340
 
 
-def test_eurusd_is_real_on_small_account():
+def test_eurusd_within_limit_on_small_account():
     money = {"capital": 20, "risk_pct": 5, "min_lot": 0.01, "lot_step": 0.01, "max_lot": 100}
     mo = sig.size_position("EURUSD", 1.0820, 1.0830, 1.0800, 1.0790, money)
-    assert mo["mode"] == "reel" and mo["loss_sl"] <= mo["max_loss"]
+    assert mo["mode"] == "normal" and mo["loss_sl"] <= mo["max_loss"]
 
 
 def _m15(last, prev):
@@ -80,8 +80,8 @@ def test_news_blocks_only_relevant_currency():
     assert news.blocking_event(None, "EURUSD", 10_000) is None
 
 
-def test_stats_split_real_and_demo():
-    a = {**_signal(), "status": "sl", "result_r": -1.0, "result_usd": -1.0, "money": {"mode": "reel"}}
-    b = {**_signal(), "status": "tp2", "result_r": 2.5, "result_usd": 40.0, "money": {"mode": "demo"}}
+def test_stats_split_by_risk():
+    a = {**_signal(), "status": "sl", "result_r": -1.0, "result_usd": -1.0, "money": {"mode": "normal"}}
+    b = {**_signal(), "status": "tp2", "result_r": 2.5, "result_usd": 40.0, "money": {"mode": "eleve"}}
     st = sig.stats([a, b])
-    assert st["reel"]["total_r"] == -1.0 and st["demo"]["total_r"] == 2.5 and st["closed"] == 2
+    assert st["normal"]["total_r"] == -1.0 and st["eleve"]["total_r"] == 2.5 and st["closed"] == 2

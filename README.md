@@ -147,12 +147,12 @@ Le bot n'envoie qu'un signal à la fois par marché, puis attend 2 h après sa c
 
 Le rapport complet reste envoyé une fois par heure, et à chaque lancement manuel.
 
-### Taille de position et compte réel / démo (Deriv MT5)
+### Taille de position (Deriv MT5)
 Chaque signal donne le lot conseillé, le gain au TP et la perte au SL en dollars. Contrats utilisés : or 1 lot = 100 onces (0.01 lot = 1 $ par mouvement de 1 $), EUR/USD 1 lot = 100 000 € (0.01 lot = 0,10 $ par pip).
 
 Le lot est le plus grand qui garde la perte au SL sous `RISK_PCT` % du capital, sans descendre sous 0.01. Les objectifs sont exprimés en R (1 R = la perte au stop), pas en dollars fixes.
 
-Si même 0.01 lot fait perdre plus que cette limite (cas de l'or avec un petit capital : un stop de 17 $ coûte 17 $ au lot minimum), le signal est marqué **🧪 DÉMO** : il est à suivre sur un compte démo Deriv, et le message indique le capital qu'il faudrait pour le prendre en réel. Les signaux que ton compte peut prendre sont marqués **💵 RÉEL**. Le dashboard affiche le bilan des deux séparément. Sous 0.02 lot, impossible de fermer 50 % : le signal indique alors de fermer toute la position au TP.
+Tous les signaux sont de vrais signaux de marché. Si même 0.01 lot fait perdre plus que cette limite (cas de l'or avec un petit capital : un stop de 17 $ coûte 17 $ au lot minimum), le signal est marqué **⚠️ RISQUE ÉLEVÉ** avec la perte en $ et en % du capital : la décision de le prendre te revient. Le dashboard affiche le bilan des deux catégories séparément. Sous 0.02 lot, impossible de fermer 50 % : le signal indique alors de fermer toute la position au TP.
 
 Réglages, modifiables dans **Settings → Secrets and variables → Actions → Variables** :
 | Variable | Défaut | Rôle |

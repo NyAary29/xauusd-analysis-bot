@@ -37,8 +37,8 @@ def size_position(key, entry, sl, tp1, tp2, money=MONEY):
     """Lot conseillé et montants en $ (cotation en USD : gain = lot × contrat × écart).
 
     Le lot est le plus grand qui garde la perte au SL sous RISK_PCT % du capital.
-    Si même le lot minimum dépasse cette perte, le signal passe en mode « démo » :
-    à suivre sur un compte démo, avec le capital qu'il faudrait pour le prendre."""
+    Si même le lot minimum dépasse cette perte, le signal reste un vrai signal,
+    marqué « risque élevé » avec la perte réelle en $ et en % du capital."""
     contract = MARKETS[key]["contract"]
     step, min_lot = money["lot_step"], money["min_lot"]
     sl_dist, tp1_dist, tp2_dist = abs(entry - sl), abs(tp1 - entry), abs(tp2 - entry)
@@ -51,7 +51,7 @@ def size_position(key, entry, sl, tp1, tp2, money=MONEY):
     min_loss = min_lot * contract * sl_dist
     return {
         "lot": lot,
-        "mode": "demo" if too_risky else "reel",
+        "mode": "eleve" if too_risky else "normal",
         "gain_tp1": round(lot * contract * tp1_dist, 2),
         "gain_tp2": round(lot * contract * tp2_dist, 2),
         "loss_sl": round(loss, 2),
@@ -277,11 +277,11 @@ def _stats(signals):
 
 
 def stats(signals):
-    """Bilan global, puis séparé entre signaux pris en réel et suivis en démo."""
-    mode = lambda s: (s.get("money") or {}).get("mode", "reel")
+    """Bilan global, puis séparé selon que le risque respectait ta limite ou non."""
+    mode = lambda s: (s.get("money") or {}).get("mode", "normal")
     out = _stats(signals)
-    out["reel"] = _stats([s for s in signals if mode(s) == "reel"])
-    out["demo"] = _stats([s for s in signals if mode(s) == "demo"])
+    out["normal"] = _stats([s for s in signals if mode(s) == "normal"])
+    out["eleve"] = _stats([s for s in signals if mode(s) == "eleve"])
     return out
 
 
