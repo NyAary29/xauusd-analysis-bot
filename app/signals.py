@@ -239,6 +239,9 @@ def _make_signal(m, now, p, bull, stop, tp1, tp2, zone, reasons, min_rr, kind):
         "direction": sgn,
         "decimals": d,
         "pip": m.get("pip"),
+        # Type d'ordre MT5 : "market" (exécution immédiate), "limit" ou "stop"
+        # (ordre en attente au prix `entry`, expiré à `valid_until`).
+        "order_type": "market",
         "entry": round(price, d),
         "max_entry": round(max_entry, d),
         "sl": round(stop, d),

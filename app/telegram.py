@@ -128,45 +128,101 @@ def _pips(s, a, b):
 
 
 EXIT_TEXT = {
-    "partial": ("fermer 50 % et monter le SL à l'entrée", "reste de la position"),
+    "partial": ("la 1re position se ferme : monte le SL de la 2e au prix d'entrée", "la 2e position se ferme"),
     "tp1": ("fermer toute la position", None),
     "tp2": ("monter le SL à l'entrée, garder la position", "fermer toute la position"),
 }
+
+# Nom MT5 de l'ordre et explication, selon le type et le sens.
+ORDER_TYPES = {
+    ("market", 1): ("Buy", "exécution au marché : achat immédiat au prix actuel"),
+    ("market", -1): ("Sell", "exécution au marché : vente immédiate au prix actuel"),
+    ("limit", 1): ("Buy Limit", "ordre en attente : achat si le prix redescend jusqu'au prix indiqué"),
+    ("limit", -1): ("Sell Limit", "ordre en attente : vente si le prix remonte jusqu'au prix indiqué"),
+    ("stop", 1): ("Buy Stop", "ordre en attente : achat si le prix monte jusqu'au prix indiqué"),
+    ("stop", -1): ("Sell Stop", "ordre en attente : vente si le prix descend jusqu'au prix indiqué"),
+}
+KIND_TEXT = {"range": "↔️ range", "retournement": "🔄 retournement"}
+
+
+def _money(s, key, sign):
+    v = s.get("per_001")
+    return f" · {sign}{_usd(v[key])} / 0.01 lot" if v else ""
 
 
 def format_signal(s):
     icon = "🟢" if s["direction"] > 0 else "🔴"
     d = s["decimals"]
-    above = "au-dessus" if s["direction"] > 0 else "en dessous"
-    at_tp1, at_tp2 = EXIT_TEXT.get(s.get("exit", "partial"), EXIT_TEXT["partial"])
+    sgn = s["direction"]
+    order = s.get("order_type", "market")
+    name, how = ORDER_TYPES[(order, sgn)]
+    pending = order != "market"
+    exit_mode = s.get("exit", "partial")
+    at_tp1, at_tp2 = EXIT_TEXT.get(exit_mode, EXIT_TEXT["partial"])
+    # TP à saisir dans MT5 : en sortie partielle, deux positions de même taille.
+    order_tp = s["tp1"] if exit_mode == "tp1" else s["tp2"]
+    sep = "━━━━━━━━━━━━━━━━"
+
     lines = [
-        f"🚨 <b>SIGNAL {s['side']} · {escape(s['market'])}</b> {icon}"
-        + {"range": " · ↔️ range", "retournement": " · 🔄 retournement"}.get(s.get("kind"), " · 📈 tendance"),
-        "",
-        f"💰 <b>Entrée : {px(s['entry'], d)}</b> (au marché)",
+        f"🚨 <b>SIGNAL {s['side']} · {escape(s['market'])}</b> {icon} · "
+        + KIND_TEXT.get(s.get("kind"), "📈 tendance"),
+        f"🕒 {mg_time(s['created_at'])} (heure de Madagascar)",
+        sep,
+        "📝 <b>ORDRE À PASSER (MT5)</b>",
+        f"• Symbole : <b>{escape(s['market'])}</b>",
+        f"• Type : <b>{name}</b>",
+        f"   <i>{how}</i>",
+        f"• Prix : <b>{px(s['entry'], d)}</b>" + ("" if pending else " (prix du marché au signal)"),
+        f"• Stop Loss : <b>{px(s['sl'], d)}</b> ({_pips(s, s['entry'], s['sl'])}{_money(s, 'sl', '-')})",
     ]
-    if s.get("max_entry") is not None:
-        lines.append(f"⛔ Ne pas entrer si le prix est {above} de <b>{px(s['max_entry'], d)}</b>")
+    if exit_mode == "partial" and s["tp2"] != s["tp1"]:
+        lines += [
+            f"• Take Profit : <b>{px(s['tp1'], d)}</b> et <b>{px(s['tp2'], d)}</b>",
+            "   <i>ouvre 2 positions de même taille : l'une avec TP1, l'autre avec TP2</i>",
+        ]
+    else:
+        lines.append(f"• Take Profit : <b>{px(order_tp, d)}</b>")
+    if pending:
+        lines.append(f"• Expiration : <b>Spécifiée · {mg_time(s['valid_until'])}</b>")
+    else:
+        lines.append(f"• Expiration : aucune (ordre au marché) · signal valable jusqu'à "
+                     f"<b>{mg_time(s['valid_until'], False)}</b>")
+
+    # Conditions d'entrée : protège d'une notification lue en retard.
+    above = "au-dessus" if sgn > 0 else "en dessous"
+    lines += ["", "⚠️ <b>CONDITIONS D'ENTRÉE</b>"]
+    if not pending and s.get("max_entry") is not None:
+        limit_name = "Buy Limit" if sgn > 0 else "Sell Limit"
+        lines += [
+            f"• ⛔ Ne pas entrer au marché si le prix est {above} de <b>{px(s['max_entry'], d)}</b>",
+            f"• 🔁 Prix déjà parti ? Place plutôt un <b>{limit_name}</b> à <b>{px(s['entry'], d)}</b>, "
+            f"même SL et TP, expiration <b>{mg_time(s['valid_until'], False)}</b>",
+        ]
+    lines.append(f"• ⏳ Après {mg_time(s['valid_until'], False)} sans entrée : signal annulé"
+                 + (" (l'ordre expire tout seul)" if pending else ", ne rien faire"))
     if s.get("news_warning"):
-        lines.append(f"⚠️ <b>{escape(s['news_warning'])}</b>")
+        lines.append(f"• 📰 <b>{escape(s['news_warning'])}</b>")
+
     lines += [
-        f"🕒 {mg_time(s['created_at'])} (Madagascar) · valable jusqu'à {mg_time(s['valid_until'], False)}",
         "",
-        f"🛑 <b>SL : {px(s['sl'], d)}</b> ({_pips(s, s['entry'], s['sl'])})",
-        f"🎯 <b>TP1 : {px(s['tp1'], d)}</b> ({_pips(s, s['tp1'], s['entry'])} · {s['rr1']} R) → {at_tp1}",
+        "🎯 <b>GESTION DU TRADE</b>",
+        f"• TP1 {px(s['tp1'], d)} ({_pips(s, s['tp1'], s['entry'])} · {s['rr1']} R"
+        f"{_money(s, 'tp1', '+')}) → {at_tp1}",
     ]
     if at_tp2:
-        lines.append(f"🎯 <b>TP2 : {px(s['tp2'], d)}</b> ({_pips(s, s['tp2'], s['entry'])} · {s['rr2']} R) → {at_tp2}")
-    v = s.get("per_001")
-    if v:
-        lines += ["", f"📦 Pour 0.01 lot : SL <b>-{_usd(v['sl'])}</b> · TP1 <b>+{_usd(v['tp1'])}</b>"
-                  + (f" · TP2 +{_usd(v['tp2'])}" if at_tp2 else "")
-                  + " (à multiplier selon ton lot)"]
+        lines.append(f"• TP2 {px(s['tp2'], d)} ({_pips(s, s['tp2'], s['entry'])} · {s['rr2']} R"
+                     f"{_money(s, 'tp2', '+')}) → {at_tp2}")
+    lines.append(f"• SL {px(s['sl'], d)} → perte de 1 R, trade terminé")
+    if s.get("per_001"):
+        lines.append("<i>Montants pour 0.01 lot : à multiplier selon ton lot.</i>")
+
     lines += [
         "",
-        f"📌 Confirmation : {escape(s['confirmation'])}",
-        f"📊 Biais : {escape(s['bias'])} (score {s['score']:+d}) · zone {px(s['zone'][0], d)} – {px(s['zone'][1], d)}",
-        "",
+        "📊 <b>CONTEXTE</b>",
+        f"• Confirmation : {escape(s['confirmation'])}",
+        f"• Biais : {escape(s['bias'])} (score {s['score']:+d})",
+        f"• Zone d'entrée : {px(s['zone'][0], d)} – {px(s['zone'][1], d)}",
+        sep,
         "<i>Signal automatique, pas un conseil en investissement. Vérifie le prix sur MT5 avant d'entrer.</i>",
     ]
     return "\n".join(lines)
