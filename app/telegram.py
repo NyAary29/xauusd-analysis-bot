@@ -142,7 +142,8 @@ ORDER_TYPES = {
     ("stop", 1): ("Buy Stop", "ordre en attente : achat si le prix monte jusqu'au prix indiqué"),
     ("stop", -1): ("Sell Stop", "ordre en attente : vente si le prix descend jusqu'au prix indiqué"),
 }
-KIND_TEXT = {"range": "↔️ range", "retournement": "🔄 retournement"}
+KIND_TEXT = {"range": "↔️ range", "retournement": "🔄 retournement",
+             "scalp": "⚡ scalping", "cassure": "💥 cassure"}
 
 
 def _money(s, key, sign):
@@ -213,6 +214,7 @@ def format_signal(s):
         lines.append(f"• TP2 {px(s['tp2'], d)} ({_pips(s, s['tp2'], s['entry'])} · {s['rr2']} R"
                      f"{_money(s, 'tp2', '+')}) → {at_tp2}")
     lines.append(f"• SL {px(s['sl'], d)} → perte de 1 R, trade terminé")
+    lines.append(f"• ⏹ Toujours ouvert après {s.get('max_hours', 72)} h : fermer au prix du marché")
     if s.get("per_001"):
         lines.append("<i>Montants pour 0.01 lot : à multiplier selon ton lot.</i>")
 
@@ -235,7 +237,7 @@ EVENT_TEXT = {
     "tp2": "🏆 TP2 atteint : trade terminé.",
     "be": "↩️ Retour au prix d'entrée après le TP1 : trade terminé sans perte sur le reste.",
     "sl": "🛑 Stop loss touché : trade terminé.",
-    "timeout": "⏹ Trade ouvert depuis 72 h : clôturé au prix du marché.",
+    "timeout": "⏹ Délai maximal du trade atteint : clôturé au prix du marché.",
 }
 
 

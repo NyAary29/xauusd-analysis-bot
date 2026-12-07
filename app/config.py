@@ -98,6 +98,32 @@ STRATEGY = {
     # Garde-fou des bots sérieux : après 2 stops dans la journée (UTC) sur un marché,
     # plus de signal ce jour-là. Sans effet mesurable au backtest (cas rare), gardé par sécurité.
     "max_losses_per_day": 2,
+    # Setups supplémentaires, testés le 07/12/2026 (180 jours, or + EUR/USD, retard 10 min) :
+    # règles actuelles 107 trades +27,2 R (1re moitié +2,6 R). Cassure H4 alignée :
+    # 193 trades +43,9 R mais -6,1 R sur la 1re moitié et drawdown 16,6 R (lookback 48 :
+    # +53 R, -3,5 R sur la 1re moitié). Scalping : ~0 R après spread, perdant sur EUR/USD.
+    # Gain dépendant du régime de marché : désactivés. Chaque famille (swing, cassure,
+    # scalp) a sa propre position ; jamais d'achat et de vente en même temps sur un marché.
+    # Scalping M15/M5 : tendance M15 nette, repli vers l'EMA20 M15, rejet M5, trade court.
+    "scalp_enabled": False,
+    "scalp_markets": None,    # marchés où le scalping est actif (None = tous)
+    "scalp_min_m15": 40,      # score M15 minimal dans le sens du trade
+    "scalp_min_m5": 15,       # score M5 minimal dans le sens du trade
+    "scalp_min_h1": 0,        # score H1 minimal (0 = H1 pas contre)
+    "scalp_sl_atr_min": 1.0,  # distance minimale du SL, en ATR M15
+    "scalp_tp1_rr": 1.5,
+    "scalp_tp2_rr": 2.5,
+    "scalp_min_rr": 1.2,
+    "scalp_max_hours": 8,     # clôturé au prix du marché après ce délai
+    # Cassure : clôture H1 au-delà du plus haut / plus bas des 24 bougies H1 précédentes.
+    "breakout_enabled": False,
+    "breakout_lookback": 24,
+    "breakout_min_body": 0.5, # corps de la bougie de cassure, en part de sa hauteur
+    "breakout_min_h4": 15,    # score H4 minimal dans le sens de la cassure (15 : meilleur au test)
+    "breakout_max_ext": 1.0,  # clôture au plus à 1 ATR H1 du niveau cassé
+    "breakout_tp1_rr": 2.0,
+    "breakout_tp2_rr": 3.0,
+    "breakout_min_rr": 1.5,
     "require_h4": False,      # exiger un H4 orienté dans le sens du trade (score >= 15)
     "exit": "partial",        # "partial" : 50 % au TP1 puis stop à l'entrée, reste au TP2
                               # "tp1" : tout fermer au TP1 ; "tp2" : stop à l'entrée au TP1, tout au TP2

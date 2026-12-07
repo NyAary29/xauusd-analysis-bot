@@ -39,6 +39,16 @@ LIVE_TAIL = {"D1": 260, "H4": 1000, "H1": 1000, "M15": 1000, "M5": 1000}
 # Versions comparées avec --compare. Chacune modifie les règles actuelles.
 VARIANTS = {
     "actuelle": {},
+    "+ retournement": {"reversal_enabled": True},
+    "+ range": {"range_enabled": True},
+    "+ cassure (H4 libre)": {"breakout_enabled": True, "breakout_min_h4": 0},
+    "+ scalping": {"scalp_enabled": True},
+    "+ scalping (H1 aligné)": {"scalp_enabled": True, "scalp_min_h1": 15},
+    "+ scalping (TP 1/2 R)": {"scalp_enabled": True, "scalp_tp1_rr": 1.0, "scalp_tp2_rr": 2.0, "scalp_min_rr": 0.8},
+    "+ cassure": {"breakout_enabled": True},
+    "+ cassure (48 h)": {"breakout_enabled": True, "breakout_lookback": 48},
+    "biais faible accepté": {"min_strength": 1},
+    "zone sur 6 bougies": {"zone_lookback": 6},
     "tendance forte : rejet ou BOS M5": {"confirmation_strong": "strict"},
     "tendance forte : bougie simple ou BOS M5": {"confirmation_strong": "candle"},
     "tendance forte : souple + zone sur 6 bougies": {"confirmation_strong": "strict", "zone_lookback": 6},
@@ -106,16 +116,13 @@ def run_market(key, info, frames, begin, params, delay_min=10, log=False, memo=N
     spread = SPREAD.get(key, 0)
     cache = memo if memo is not None else {}
     trades = []
-    history = []  # signaux clôturés, pour les règles qui en dépendent (pertes du jour)
-    blocked_until = 0
+    history = []  # signaux simulés (résultat déjà connu), du plus récent au plus ancien
     skipped_late = 0
 
     saved = dict(STRATEGY)
     STRATEGY.update(params)
     try:
         for t in range(start, last_epoch - 3 * 86400, STEP):
-            if t < blocked_until:
-                continue
             # Marché fermé : pas de bougie M5 clôturée dans les 15 dernières minutes.
             i5 = np.searchsorted(m5_ep, t - 300, side="right")
             if i5 == 0 or m5_ep[i5 - 1] < t - 1200:
@@ -128,7 +135,10 @@ def run_market(key, info, frames, begin, params, delay_min=10, log=False, memo=N
                 m = analyze_frames(key, view, decimals, t, True, cache=cache, chart=False)
             except RuntimeError:
                 continue
-            new, _status = sig.detect(m, t, history[-10:], params=STRATEGY)
+            # Vue à l'instant t : un signal dont la clôture est future est encore ouvert.
+            view_signals = [{**s, "status": "actif", "closed_epoch": None} if s["closed_epoch"] > t else s
+                            for s in history[:20]]
+            new, _status = sig.detect(m, t, view_signals, params=STRATEGY)
             if not new:
                 continue
 
@@ -148,7 +158,7 @@ def run_market(key, info, frames, begin, params, delay_min=10, log=False, memo=N
             s["risk"] = abs(fill - s["sl"])
             s["rr1"] = round(d * (s["tp1"] - fill) / s["risk"], 2)
             s["rr2"] = round(d * (s["tp2"] - fill) / s["risk"], 2)
-            horizon = s["created_epoch"] + sig.TRACK_MAX_HOURS * 3600
+            horizon = s["created_epoch"] + s.get("max_hours", sig.TRACK_MAX_HOURS) * 3600
             future = m5.iloc[j:np.searchsorted(m5_ep, horizon, side="right")]
             sig.track(s, future, horizon + 1)
             if s["result_r"] is None:
@@ -163,8 +173,7 @@ def run_market(key, info, frames, begin, params, delay_min=10, log=False, memo=N
             })
             if log:
                 print(f"  {s['created_at'][:16]} {key} {s['side']:5} {s['status']:8} {s['result_r']:+.2f} R")
-            history.append(s)
-            blocked_until = s["closed_epoch"] + STRATEGY["cooldown_min"] * 60
+            history.insert(0, s)
     finally:
         STRATEGY.clear()
         STRATEGY.update(saved)

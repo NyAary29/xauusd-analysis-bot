@@ -28,7 +28,7 @@ LABELS = {
     "tp2": "TP2 atteint",
     "be": "TP1 puis retour à l'entrée",
     "sl": "Stop loss touché",
-    "timeout": "Clôturé après 72 h",
+    "timeout": "Clôturé après le délai maximal",
 }
 
 
@@ -58,9 +58,9 @@ def iso(epoch):
     return datetime.fromtimestamp(epoch, timezone.utc).isoformat()
 
 
-def confirmation(m, bull, zlo, zhi, mode):
+def confirmation(m, bull, zlo, zhi, mode, tf="M15"):
     """Retourne la liste des confirmations présentes (vide = pas de confirmation)."""
-    recent = m["timeframes"]["M15"]["recent"]
+    recent = m["timeframes"][tf]["recent"]
     last, prev = recent[-1], recent[-2]
     rng = last["high"] - last["low"]
     reasons = []
@@ -68,7 +68,7 @@ def confirmation(m, bull, zlo, zhi, mode):
         ok = (last["close"] > last["open"] and last["close"] >= zlo) if bull else \
              (last["close"] < last["open"] and last["close"] <= zhi)
         if ok:
-            reasons.append(f"bougie M15 {'haussière' if bull else 'baissière'} clôturée dans la zone")
+            reasons.append(f"bougie {tf} {'haussière' if bull else 'baissière'} clôturée dans la zone")
     else:
         if bull:
             green = last["close"] > last["open"] and last["close"] >= zlo
@@ -81,9 +81,9 @@ def confirmation(m, bull, zlo, zhi, mode):
                 and (last["high"] - last["open"]) >= 0.4 * (last["open"] - last["close"])
             engulf = red and prev["close"] > prev["open"] and last["close"] <= prev["open"]
         if engulf:
-            reasons.append(f"bougie M15 englobante {'haussière' if bull else 'baissière'}")
+            reasons.append(f"bougie {tf} englobante {'haussière' if bull else 'baissière'}")
         elif rejection:
-            reasons.append(f"bougie M15 de rejet {'haussière' if bull else 'baissière'} (mèche dans la zone)")
+            reasons.append(f"bougie {tf} de rejet {'haussière' if bull else 'baissière'} (mèche dans la zone)")
     if mode in ("candle", "strict"):
         event = m["timeframes"]["M5"]["structure_event"]
         if event in (("BOS haussier", "CHoCH haussier") if bull else ("BOS baissier", "CHoCH baissier")):
@@ -91,14 +91,26 @@ def confirmation(m, bull, zlo, zhi, mode):
     return reasons
 
 
-def _blocked(m, now, signals, p):
-    """Raison commune d'interdire un nouveau signal sur ce marché, sinon None."""
+# Familles de setups : un signal ouvert ne bloque que sa propre famille.
+FAMILY = {"tendance": "swing", "retournement": "swing", "range": "swing",
+          "scalp": "scalp", "cassure": "cassure"}
+
+
+def _blocked(m, now, signals, p, kind="tendance", direction=0):
+    """Raison commune d'interdire un nouveau signal sur ce marché, sinon None.
+
+    Un signal ouvert bloque les signaux de la même famille, et tout signal de
+    sens opposé (jamais un achat et une vente en même temps sur un marché)."""
     key = m["key"]
+    fam = FAMILY.get(kind, "swing")
     for s in signals:
-        if s["market"] == key and s["status"] in OPEN_STATES:
+        if s["market"] != key:
+            continue
+        same = FAMILY.get(s.get("kind", "tendance"), "swing") == fam
+        if s["status"] in OPEN_STATES and (same or (direction and s["direction"] != direction)):
             return f"Signal {s['side'].lower()} déjà en cours"
         closed = s.get("closed_epoch")
-        if s["market"] == key and closed and now - closed < p["cooldown_min"] * 60:
+        if same and closed and now - closed < p["cooldown_min"] * 60:
             return "Pause après le dernier signal"
     limit = p.get("max_losses_per_day")
     if limit:
@@ -118,19 +130,70 @@ def _blocked(m, now, signals, p):
 
 
 def detect(m, now, signals, params=None):
-    """Retourne (signal | None, état lisible). Stratégie tendance ou range selon le plan."""
+    """Retourne (signal | None, état lisible). Essaie le plan principal (tendance,
+    retournement ou range) puis les setups supplémentaires (cassure, scalping)."""
     p = params or STRATEGY
-    plan = m.get("plan", {})
     if not m.get("market_open"):
         return None, "Marché fermé"
+    status = _detect_main(m, now, signals, p)
+    if status[0]:
+        return status
+    extra = []
+    for plan in m.get("setups") or []:
+        kind = {"breakout": "cassure", "scalp": "scalp"}[plan["kind"]]
+        reason = _blocked(m, now, signals, p, kind, plan["direction"])
+        if reason:
+            extra.append(f"{kind} : {reason.lower()}")
+            continue
+        s, st = (_detect_breakout if kind == "cassure" else _detect_scalp)(m, now, p, plan)
+        if s:
+            return s, st
+        extra.append(f"{kind} : {st[0].lower()}{st[1:]}")
+    return None, " · ".join([status[1]] + extra)
+
+
+def _detect_main(m, now, signals, p):
+    plan = m.get("plan", {})
     is_range = plan.get("kind") == "range"
     is_reversal = plan.get("kind") == "reversal"
     if not is_range and ("zone" not in plan or (not is_reversal and m.get("strength", 0) < p["min_strength"])):
         return None, "Pas de setup (ni tendance exploitable, ni range propre)"
-    reason = _blocked(m, now, signals, p)
+    kind = "range" if is_range else "retournement" if is_reversal else "tendance"
+    reason = _blocked(m, now, signals, p, kind, 0 if is_range else plan.get("direction", m["direction"]))
     if reason:
         return None, reason
     return _detect_range(m, now, p) if is_range else _detect_trend(m, now, p)
+
+
+def _detect_scalp(m, now, p, plan):
+    """Scalping : retour vers l'EMA20 M15 sur les 4 dernières bougies M5, puis rejet M5."""
+    bull = plan["direction"] > 0
+    m5 = m["timeframes"]["M5"]
+    zlo, zhi = plan["zone"]
+    tol = 0.1 * (m5["atr14"] or 0)
+    recent = m5["recent"][-4:]
+    touched = (any(c["low"] <= zhi + tol for c in recent) if bull
+               else any(c["high"] >= zlo - tol for c in recent))
+    if not touched:
+        return None, f"En attente du repli vers {zlo} – {zhi}"
+    reasons = confirmation(m, bull, zlo, zhi, "strict_m15", tf="M5")
+    if not reasons:
+        return None, "Prix dans la zone, en attente d'une bougie de rejet M5"
+    return _make_signal(m, now, p, bull, plan["stop"], plan["tp1"], plan["tp2"], plan["zone"],
+                        reasons + ["tendance M15"], p["scalp_min_rr"], "scalp",
+                        max_hours=p["scalp_max_hours"])
+
+
+def _detect_breakout(m, now, p, plan):
+    """Cassure : signal dans l'heure qui suit la clôture H1 de cassure, si le prix
+    n'est pas revenu sous le niveau cassé."""
+    bull = plan["direction"] > 0
+    if now - (plan["candle_epoch"] + 3600) > 3600:
+        return None, "Cassure trop ancienne"
+    if (m["price"] - plan["level"]) * plan["direction"] <= 0:
+        return None, "Prix revenu sous le niveau cassé"
+    return _make_signal(m, now, p, bull, plan["stop"], plan["tp1"], plan["tp2"], plan["zone"],
+                        [plan["trigger"]], p["breakout_min_rr"], "cassure")
 
 
 def _detect_trend(m, now, p):
@@ -207,7 +270,7 @@ def _news_warning(e, now):
             "forte volatilité possible, spread élargi.")
 
 
-def _make_signal(m, now, p, bull, stop, tp1, tp2, zone, reasons, min_rr, kind):
+def _make_signal(m, now, p, bull, stop, tp1, tp2, zone, reasons, min_rr, kind, max_hours=TRACK_MAX_HOURS):
     key = m["key"]
     price = m["price"]
     sgn = 1 if bull else -1
@@ -252,7 +315,10 @@ def _make_signal(m, now, p, bull, stop, tp1, tp2, zone, reasons, min_rr, kind):
         "risk": round(risk, d),
         "zone": [round(zone[0], d), round(zone[1], d)],
         "bias": {"tendance": m["bias"], "range": "Range (pas de tendance)",
-                 "retournement": "Retournement (CHoCH H1, H4 pas encore aligné)"}[kind],
+                 "retournement": "Retournement (CHoCH H1, H4 pas encore aligné)",
+                 "scalp": "Scalping (tendance M15)",
+                 "cassure": f"Cassure H1 · {m['bias']}"}[kind],
+        "max_hours": max_hours,
         "score": m["score"],
         "confirmation": " + ".join(reasons),
         "created_epoch": now,
@@ -328,7 +394,7 @@ def track(s, m5_frame, now):
                 events.append("be")
                 break
 
-    if s["status"] in OPEN_STATES and now - s["created_epoch"] > TRACK_MAX_HOURS * 3600:
+    if s["status"] in OPEN_STATES and now - s["created_epoch"] > s.get("max_hours", TRACK_MAX_HOURS) * 3600:
         price = last_close if last_close is not None else s["entry"]
         open_r = sgn * (price - s["entry"]) / s["risk"] if s["risk"] else 0
         part = 0.5 if s.get("exit", "partial") == "partial" else 0.0

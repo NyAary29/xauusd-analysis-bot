@@ -154,6 +154,9 @@ def analyze_timeframe(tf, df, granularity, decimals, now):
         "swing_lows": [rnd(p) for _, p in lows[-8:]],
         "range_high": rnd(done["high"].tail(STRATEGY["range_lookback_h1"]).max()),
         "range_low": rnd(done["low"].tail(STRATEGY["range_lookback_h1"]).min()),
+        # Plus haut / plus bas des bougies précédant la dernière clôturée (cassure).
+        "prior_high": rnd(done["high"].iloc[-1 - STRATEGY["breakout_lookback"]:-1].max()),
+        "prior_low": rnd(done["low"].iloc[-1 - STRATEGY["breakout_lookback"]:-1].min()),
         "last_completed_candle_epoch": int(done["epoch"].iloc[-1]),
         "candles_used": int(len(done)),
         "stale": now - (int(done["epoch"].iloc[-1]) + granularity) > 3 * granularity,
@@ -400,6 +403,99 @@ def build_range_plan(tfs, decimals):
     }
 
 
+def _targets(levels, bull, entry, risk, tp1_rr, tp2_rr):
+    """TP1 : premier niveau au-delà de tp1_rr (sinon tp1_rr) ; TP2 à tp2_rr."""
+    d = 1 if bull else -1
+    min_target = entry + d * tp1_rr * risk
+    lv = [x["price"] for x in (levels["resistances"] if bull else levels["supports"])]
+    good = [t for t in lv if (t - min_target) * d >= 0]
+    tp1 = good[0] if good else min_target
+    tp2 = entry + d * tp2_rr * risk
+    if (tp2 - tp1) * d <= 0:
+        tp2 = tp1 + d * risk
+    return tp1, tp2
+
+
+def build_scalp_plan(tfs, levels, price, decimals):
+    """Scalping : tendance M15 nette (H1 pas contre), entrée sur repli vers l'EMA20 M15,
+    confirmée par une bougie de rejet M5. Stop et objectifs en ATR M15, trade court."""
+    p = STRATEGY
+    m15, m5, h1 = tfs["M15"], tfs["M5"], tfs["H1"]
+    s15 = m15["score"]
+    d = 1 if s15 >= p["scalp_min_m15"] else -1 if s15 <= -p["scalp_min_m15"] else 0
+    if not d or m5["score"] * d < p["scalp_min_m5"] or h1["score"] * d < p["scalp_min_h1"]:
+        return None
+    atr = m15["atr14"] or 0
+    if not atr:
+        return None
+    bull = d > 0
+    r = lambda x: round(x, decimals)
+    ema = m15["ema20"]
+    center = ema if (ema < price if bull else ema > price) else price
+    zone = (center - 0.25 * atr, center + 0.25 * atr)
+    entry = (zone[0] + zone[1]) / 2
+    swing = m15["swing_low"] if bull else m15["swing_high"]
+    if swing and (swing - zone[0] < 0 if bull else swing - zone[1] > 0) and abs(entry - swing) <= 3 * atr:
+        stop = swing - d * 0.2 * atr
+    else:
+        stop = entry - d * 1.5 * atr
+    if abs(entry - stop) < p["scalp_sl_atr_min"] * atr:
+        stop = entry - d * p["scalp_sl_atr_min"] * atr
+    risk = abs(entry - stop)
+    tp1, tp2 = _targets(levels, bull, entry, risk, p["scalp_tp1_rr"], p["scalp_tp2_rr"])
+    return {
+        "kind": "scalp", "direction": d,
+        "action": "Scalping : achat sur repli M15" if bull else "Scalping : vente sur rebond M15",
+        "zone": [r(zone[0]), r(zone[1])], "zone_source": "EMA20 M15",
+        "trigger": f"bougie M5 de rejet ou englobante {'haussière' if bull else 'baissière'} dans la zone",
+        "stop": r(stop), "tp1": r(tp1), "tp2": r(tp2),
+        "rr_tp1": round(abs(tp1 - entry) / risk, 1), "rr_tp2": round(abs(tp2 - entry) / risk, 1),
+        "timing": f"Trade court : clôturé au plus tard après {p['scalp_max_hours']} h.",
+    }
+
+
+def build_breakout_plan(tfs, levels, price, decimals):
+    """Cassure : la dernière bougie H1 clôture au-delà du plus haut (plus bas) des
+    `breakout_lookback` bougies précédentes, avec un vrai corps, H4 pas contre."""
+    p = STRATEGY
+    h1, h4 = tfs["H1"], tfs["H4"]
+    atr = h1["atr14"] or 0
+    last = h1["recent"][-1] if h1.get("recent") else None
+    if not atr or not last or h1["prior_high"] is None:
+        return None
+    rng = last["high"] - last["low"]
+    body = abs(last["close"] - last["open"])
+    if rng <= 0 or body < p["breakout_min_body"] * rng:
+        return None
+    if last["close"] > h1["prior_high"] and last["close"] > last["open"]:
+        d, lvl = 1, h1["prior_high"]
+    elif last["close"] < h1["prior_low"] and last["close"] < last["open"]:
+        d, lvl = -1, h1["prior_low"]
+    else:
+        return None
+    if h4["score"] * d < p["breakout_min_h4"] or abs(last["close"] - lvl) > p["breakout_max_ext"] * atr:
+        return None
+    bull = d > 0
+    r = lambda x: round(x, decimals)
+    entry = price
+    stop = min(last["low"], lvl - 0.5 * atr) if bull else max(last["high"], lvl + 0.5 * atr)
+    if abs(entry - stop) < p["sl_atr_min"] * atr:
+        stop = entry - d * p["sl_atr_min"] * atr
+    risk = abs(entry - stop)
+    tp1, tp2 = _targets(levels, bull, entry, risk, p["breakout_tp1_rr"], p["breakout_tp2_rr"])
+    zone = sorted([lvl, last["close"]])
+    return {
+        "kind": "breakout", "direction": d, "level": r(lvl),
+        "candle_epoch": last["epoch"],
+        "action": "Cassure haussière" if bull else "Cassure baissière",
+        "zone": [r(zone[0]), r(zone[1])], "zone_source": f"cassure du {'plus haut' if bull else 'plus bas'} H1",
+        "trigger": f"clôture H1 {'au-dessus' if bull else 'en dessous'} de {r(lvl)}",
+        "stop": r(stop), "tp1": r(tp1), "tp2": r(tp2),
+        "rr_tp1": round(abs(tp1 - entry) / risk, 1), "rr_tp2": round(abs(tp2 - entry) / risk, 1),
+        "timing": "Entrée dans l'heure qui suit la clôture de cassure.",
+    }
+
+
 def explain(tfs, direction, global_score):
     """Phrase de synthèse + liste des raisons, en français."""
     order = list(TIMEFRAMES)
@@ -533,6 +629,14 @@ def analyze_frames(key, frames, decimals, now, market_open=True, cache=None, cha
     if "zone" not in plan and STRATEGY.get("range_enabled"):
         plan = build_range_plan(tfs, decimals) or plan
 
+    # Setups supplémentaires, détectés en plus du plan principal.
+    setups = []
+    if STRATEGY.get("breakout_enabled"):
+        setups.append(build_breakout_plan(tfs, levels, price, decimals))
+    if STRATEGY.get("scalp_enabled") and key in (STRATEGY.get("scalp_markets") or [key]):
+        setups.append(build_scalp_plan(tfs, levels, price, decimals))
+    setups = [s for s in setups if s]
+
     fvg_up = nearest_fvg(tfs, "haussier", price)
     fvg_down = nearest_fvg(tfs, "baissier", price)
     public_tfs = {tf: {k: v for k, v in t.items() if not k.startswith("_")} for tf, t in tfs.items()}
@@ -556,6 +660,7 @@ def analyze_frames(key, frames, decimals, now, market_open=True, cache=None, cha
         "reasons": reasons,
         "warnings": warnings_for(tfs, market_open, decimals),
         "plan": plan,
+        "setups": setups,
         "levels": levels,
         "fvg": {"haussier": fvg_up, "baissier": fvg_down},
         "timeframes": public_tfs,

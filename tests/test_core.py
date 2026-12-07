@@ -152,3 +152,49 @@ def test_daily_loss_limit_blocks_market():
     assert s is None and "stops touchés aujourd'hui" in status
     s, _ = sig.detect(_range_market(last, prev), now, losses[:1], params)
     assert s is not None
+
+
+def _setup_market(setups, m5_recent=None, price=2010.0):
+    return {
+        "key": "XAUUSD", "label": "Or", "decimals": 2, "pip": 0.1, "market_open": True,
+        "price": price, "score": 0, "direction": 0, "strength": 0, "bias": "Neutre",
+        "plan": {"action": "Attendre", "text": ""}, "setups": setups,
+        "timeframes": {"M15": {"atr14": 2.0, "recent": []}, "H1": {"atr14": 5.0},
+                       "M5": {"structure_event": None, "atr14": 1.0, "recent": m5_recent or []}},
+    }
+
+
+def test_breakout_signal_and_staleness():
+    plan = {"kind": "breakout", "direction": 1, "level": 2005.0, "candle_epoch": 3600 * 10,
+            "zone": [2005.0, 2009.0], "trigger": "clôture H1 au-dessus de 2005.0",
+            "stop": 2000.0, "tp1": 2030.0, "tp2": 2040.0}
+    now = 3600 * 11 + 600
+    s, status = sig.detect(_setup_market([plan]), now, [])
+    assert s and s["kind"] == "cassure" and s["side"] == "ACHAT", status
+    s, status = sig.detect(_setup_market([plan]), now + 3 * 3600, [])
+    assert s is None and "trop ancienne" in status
+
+
+def test_scalp_needs_m5_rejection_and_has_short_life():
+    plan = {"kind": "scalp", "direction": 1, "zone": [2008.0, 2009.0],
+            "stop": 2006.0, "tp1": 2015.0, "tp2": 2020.0}
+    prev = {"open": 2009.5, "high": 2009.6, "low": 2008.8, "close": 2008.9}
+    last = {"open": 2009.0, "high": 2010.2, "low": 2007.9, "close": 2010.0}  # rejet haussier
+    s, status = sig.detect(_setup_market([plan], [prev, last]), 10_000, [])
+    assert s and s["kind"] == "scalp" and s["max_hours"] == sig.STRATEGY["scalp_max_hours"], status
+    flat = {"open": 2009.1, "high": 2009.2, "low": 2008.9, "close": 2009.0}  # bougie rouge
+    s, status = sig.detect(_setup_market([plan], [flat, flat]), 10_000, [])
+    assert s is None and "rejet M5" in status
+
+
+def test_open_swing_signal_does_not_block_scalp_same_side():
+    plan = {"kind": "scalp", "direction": 1, "zone": [2008.0, 2009.0],
+            "stop": 2006.0, "tp1": 2015.0, "tp2": 2020.0}
+    prev = {"open": 2009.5, "high": 2009.6, "low": 2008.8, "close": 2008.9}
+    last = {"open": 2009.0, "high": 2010.2, "low": 2007.9, "close": 2010.0}
+    open_buy = {"market": "XAUUSD", "status": "actif", "kind": "tendance", "side": "ACHAT", "direction": 1}
+    s, _ = sig.detect(_setup_market([plan], [prev, last]), 10_000, [open_buy])
+    assert s is not None
+    open_sell = {**open_buy, "side": "VENTE", "direction": -1}
+    s, status = sig.detect(_setup_market([plan], [prev, last]), 10_000, [open_sell])
+    assert s is None and "déjà en cours" in status
