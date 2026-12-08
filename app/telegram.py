@@ -217,6 +217,13 @@ def format_signal(s):
     lines.append(f"• ⏹ Toujours ouvert après {s.get('max_hours', 72)} h : fermer au prix du marché")
     if s.get("per_001"):
         lines.append("<i>Montants pour 0.01 lot : à multiplier selon ton lot.</i>")
+        # Plus petite taille possible : 0.01 lot par position (deux positions en sortie partielle).
+        n = 2 if s.get("exit", "partial") == "partial" else 1
+        sl_usd = n * (s["per_001"].get("sl") or 0)
+        if sl_usd:
+            lines.append(f"⚠️ <b>Capital minimal conseillé : {_usd(sl_usd * 50)}</b> "
+                         f"(au plus petit lot, {n} × 0.01, le SL coûte {_usd(sl_usd)} : "
+                         f"il ne doit pas dépasser 2 % du compte)")
 
     lines += [
         "",

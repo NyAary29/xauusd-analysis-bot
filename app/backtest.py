@@ -52,6 +52,17 @@ VARIANTS = {
     "tendance forte : rejet ou BOS M5": {"confirmation_strong": "strict"},
     "tendance forte : bougie simple ou BOS M5": {"confirmation_strong": "candle"},
     "tendance forte : souple + zone sur 6 bougies": {"confirmation_strong": "strict", "zone_lookback": 6},
+    "fermeture après 24 h": {"max_hours": 24},
+    "fermeture après 48 h": {"max_hours": 48},
+    "fermeture après 120 h": {"max_hours": 120},
+    "fermeture après 240 h": {"max_hours": 240},
+    "tout fermer au TP1": {"exit": "tp1"},
+    "stop à l'entrée au TP1, tout au TP2": {"exit": "tp2"},
+    "TP2 à 5 R": {"tp2_rr": 5.0},
+    "petits gains or : SL 4 $, TP 4 $": {"scalp_enabled": True, "scalp_markets": ["XAUUSD"], "scalp_fixed_sl": 4, "scalp_fixed_tp": 4, "scalp_min_rr": 0.5, "exit": "tp1", "scalp_max_hours": 4},
+    "petits gains or : SL 5 $, TP 3 $": {"scalp_enabled": True, "scalp_markets": ["XAUUSD"], "scalp_fixed_sl": 5, "scalp_fixed_tp": 3, "scalp_min_rr": 0.5, "exit": "tp1", "scalp_max_hours": 4},
+    "petits gains or : SL 3 $, TP 5 $": {"scalp_enabled": True, "scalp_markets": ["XAUUSD"], "scalp_fixed_sl": 3, "scalp_fixed_tp": 5, "scalp_min_rr": 0.5, "exit": "tp1", "scalp_max_hours": 4},
+    "petits gains or : SL 10 $, TP 5 $": {"scalp_enabled": True, "scalp_markets": ["XAUUSD"], "scalp_fixed_sl": 10, "scalp_fixed_tp": 5, "scalp_min_rr": 0.5, "exit": "tp1", "scalp_max_hours": 4},
     "anciennes règles (v1)": {"confirmation": "candle", "min_rr": 1.2, "tp1_rr_min": 1.5},
 }
 

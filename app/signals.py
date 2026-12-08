@@ -225,7 +225,8 @@ def _detect_trend(m, now, p):
     if not reasons:
         return None, "Prix dans la zone, en attente de confirmation M15/M5"
     return _make_signal(m, now, p, bull, plan["stop"], plan["tp1"], plan["tp2"], plan["zone"],
-                        reasons, p["min_rr"], "retournement" if reversal else "tendance")
+                        reasons, p["min_rr"], "retournement" if reversal else "tendance",
+                        max_hours=p.get("max_hours", TRACK_MAX_HOURS))
 
 
 def _detect_range(m, now, p):

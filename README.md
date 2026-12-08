@@ -139,7 +139,7 @@ Ces règles ont été choisies avec le backtest (180 jours, avril à décembre 2
 | Anciennes règles (bougie M15 dans le sens du biais ou BOS M5, TP1 ≥ 1,5 R) | 119 | 48 % | +13,2 R | +0,11 R | −3,4 R | +16,6 R |
 | **Actuelles (bougie de rejet ou englobante M15, TP1 ≥ 2 R)** | 107 | 51 % | **+30,5 R** | +0,29 R | +3,1 R | +27,5 R |
 
-Un filtre de sessions (7 h – 20 h UTC) ou d'ADX dégradait le résultat : ils ne sont pas activés. La pire baisse mesurée est d'environ 9 R : avec 1 $ de risque par trade sur un compte de 20 $, c'est près de la moitié du capital. Il faut s'y attendre.
+Un filtre de sessions (7 h – 20 h UTC) ou d'ADX dégradait le résultat : ils ne sont pas activés. La pire baisse mesurée est d'environ 9 R, avec 5 pertes d'affilée : il faut s'y attendre. Avec 1 % de risque par trade, c'est environ 9 % du capital.
 
 Le message donne le sens (achat/vente), le prix d'entrée, l'heure d'exécution (heure de Madagascar) et une validité de 30 minutes, le SL (au moins 0,75 ATR H1) et deux objectifs avec leur ratio risque/rendement.
 
@@ -151,6 +151,16 @@ Le rapport complet reste envoyé une fois par heure, et à chaque lancement manu
 Le bot ne gère pas ton capital : il donne les niveaux (entrée, SL, TP1, TP2), leur distance en pips et en R, et ce que vaut le trade **pour 0.01 lot** sur Deriv MT5. Tu choisis ton lot toi-même. Contrats utilisés : or 1 lot = 100 onces (0.01 lot = 1 $ par mouvement de 1 $), EUR/USD 1 lot = 100 000 € (0.01 lot = 0,10 $ par pip).
 
 Exemple : SL à 13 pips sur l'EUR/USD → 0.01 lot perd 1,30 $ ; 0.05 lot perd 6,50 $.
+
+### Capital nécessaire
+0.01 lot est le plus petit lot possible, et la sortie partielle demande deux positions : le plus petit trade est donc 2 × 0.01 lot. Le risque ne peut pas descendre sous la valeur du stop pour cette taille. Au backtest (180 jours) :
+
+| Marché | Stop pour 2 × 0.01 lot : médiane | Stop pour 2 × 0.01 lot : maximum | Capital pour risquer 2 % au plus |
+|---|---|---|---|
+| Or | environ 100 $ | environ 350 $ | environ 5 000 $ (médiane), 17 000 $ (maximum) |
+| EUR/USD | environ 7,60 $ | environ 24 $ | environ 380 $ (médiane), 1 200 $ (maximum) |
+
+**Avec un petit compte (moins de 5 000 $), ne prends pas les signaux sur l'or** : un seul stop peut coûter une grosse part du compte, ou tout le compte. Chaque signal indique le capital minimal conseillé pour ce trade : en dessous, laisse passer le trade.
 
 Les résultats sont suivis en R (1 R = la distance au stop) et en pips. Le bilan du dashboard est donc le même quel que soit le lot de chacun.
 
@@ -179,6 +189,36 @@ Les règles des signaux sont regroupées dans `STRATEGY` (`app/config.py`) et le
 Ce résultat invite aussi à la prudence sur l'or et l'EUR/USD : les règles ont été choisies sur ces deux marchés, et elles ne gagnent pas ailleurs. Le suivi des signaux en direct dira si leur avantage est réel.
 
 **Stratégie range testée (décembre 2026, 180 jours)** : vendre sur une bougie de rejet en haut du range des 48 dernières bougies H1, acheter en bas, quand l'ADX H1 est sous 20 et l'ADX H4 sous 25. Résultats : or −10,0 R (16 trades, 12 % gagnants), EUR/USD −8,3 R, GBP/USD −2,1 R, AUD/USD −5,6 R, GBP/JPY −4,0 R, USD/JPY +6,7 R, EUR/JPY +29,8 R (presque entièrement sur la seconde moitié). Perdante sur la plupart des marchés : elle reste désactivée (`range_enabled` dans `STRATEGY`). Sur ces marchés, les bords de range cassent plus souvent qu'ils ne rejettent.
+
+### Durée des trades et sortie (08/12/2026, 180 jours, or + EUR/USD)
+Près de la moitié des trades se terminent par la fermeture automatique après 72 h, et ce sont eux qui font l'essentiel du gain. Pour vérifier que ce n'est pas un effet du délai choisi, la durée (`max_hours` dans `STRATEGY`) et le mode de sortie ont été testés :
+
+| Version | Trades | Total | Moyenne par trade | Pire baisse |
+|---|---|---|---|---|
+| Fermeture après 24 h | 175 | +22,2 R | +0,13 R | 8,4 R |
+| Fermeture après 48 h | 123 | +20,0 R | +0,16 R | 10,0 R |
+| **Fermeture après 72 h (actuelle)** | 109 | **+26,1 R** | +0,24 R | 9,1 R |
+| Fermeture après 120 h | 86 | +27,9 R | +0,32 R | 5,1 R |
+| Fermeture après 240 h | 60 | +27,9 R | +0,47 R | 5,6 R |
+| Tout fermer au TP1 | 115 | +8,3 R | +0,07 R | 10,2 R |
+| Stop à l'entrée au TP1, tout au TP2 | 109 | +27,2 R | +0,25 R | 9,1 R |
+| TP2 à 5 R | 105 | +22,0 R | +0,21 R | 9,9 R |
+
+Le résultat reste positif quelle que soit la durée : l'avantage ne dépend pas du délai de 72 h. Il vient de la tendance qu'on laisse courir. Fermer tout au TP1 le fait presque disparaître (+8 R). **Ne ferme donc pas tes trades trop tôt.** Les 72 h sont gardées : une durée plus longue gagne un peu plus par trade, mais immobilise le capital plusieurs jours sans gain total supplémentaire.
+
+Limite qui reste : sur cette période, 86 % des trades sont des ventes, pendant une longue baisse de l'or. Le comportement en marché haussier ou en range n'est pas encore mesuré.
+
+### Petits gains sur l'or avec un petit compte (08/12/2026, 180 jours)
+Méthode testée : or, 0.01 lot, une seule position, objectif et stop fixes de quelques dollars, entrée sur un repli M15 confirmé en M5, retard de 10 min et spread de 0,35 $ (variantes « petits gains or » de `VARIANTS`) :
+
+| Stop / objectif (pour 0.01 lot) | Trades | Réussite | Total pour 0.01 lot | Compte de départ de 10 $ |
+|---|---|---|---|---|
+| 4 $ / 4 $ | 98 | 31 % | −38,7 $ | ruiné au 25e trade |
+| 5 $ / 3 $ | 93 | 38 % | +7,5 $ (−7,0 $ sur la 1re moitié) | ruiné au 40e trade |
+| 3 $ / 5 $ | 96 | 24 % | −67,9 $ | ruiné au 43e trade |
+| 10 $ / 5 $ | 108 | 47 % | +34,7 $ (−7,0 $ sur la 1re moitié) | ruiné au 2e trade |
+
+Aucune version ne gagne sur les deux moitiés de la période, et **toutes vident un compte de 10 $** : sur l'or, un mouvement de quelques dollars n'est que du bruit, et le spread mange une grosse part d'un gain de 3 $. Le backtest est un peu pessimiste (quand le stop et l'objectif sont touchés dans la même bougie M5, c'est le stop qui est retenu), mais pas au point de changer la conclusion. Le setup reste désactivé.
 
 ### Walk-forward (décembre 2026, 240 jours, or + EUR/USD)
 `python -m app.backtest --days 240 --walk-forward` choisit, parmi 24 réglages (type de confirmation, TP1 à 1,5 ou 2 R, stop limité ou non à 2,5 ATR H1, limite de 2 pertes par jour ou non), le meilleur sur les 4 mois précédents, puis l'applique au mois suivant sans le modifier, et recommence. Chaque mois de test est donc « jamais vu » au moment du choix.

@@ -76,6 +76,7 @@ STRATEGY = {
     "sessions": None,         # heures UTC autorisées, ex. (7, 20) ; None = toute la journée
     "min_adx_h1": 0,          # ADX H1 minimal (0 = pas de filtre)
     "cooldown_min": 120,      # pause sur un marché après la clôture d'un signal
+    "max_hours": 72,          # trade de tendance encore ouvert après ce délai : fermé au prix du marché
     # Retournement : CHoCH H1 confirmé par le M15, entrée sur le premier rebond M15
     # sans attendre que le H4 suive.
     "reversal_enabled": False,
@@ -115,6 +116,10 @@ STRATEGY = {
     "scalp_tp2_rr": 2.5,
     "scalp_min_rr": 1.2,
     "scalp_max_hours": 8,     # clôturé au prix du marché après ce délai
+    # Stop/objectif fixes testés le 08/12/2026 sur l'or (4/4, 5/3, 3/5, 10/5 $) : aucune version
+    # gagnante sur les deux moitiés, toutes ruinent un compte de 10 $. Voir le README.
+    "scalp_fixed_sl": None,   # stop fixe en unités de prix (ex. 4 = 4 $ sur l'or pour 0.01 lot) ; None = en ATR
+    "scalp_fixed_tp": None,   # objectif fixe en unités de prix, utilisé avec scalp_fixed_sl
     # Cassure : clôture H1 au-delà du plus haut / plus bas des 24 bougies H1 précédentes.
     "breakout_enabled": False,
     "breakout_lookback": 24,

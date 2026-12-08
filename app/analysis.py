@@ -443,6 +443,12 @@ def build_scalp_plan(tfs, levels, price, decimals):
         stop = entry - d * p["scalp_sl_atr_min"] * atr
     risk = abs(entry - stop)
     tp1, tp2 = _targets(levels, bull, entry, risk, p["scalp_tp1_rr"], p["scalp_tp2_rr"])
+    if p.get("scalp_fixed_sl"):
+        # Stop et objectif fixes, en unités de prix (or : 1 = 1 $ pour 0.01 lot), depuis le prix actuel.
+        entry = price
+        stop = price - d * p["scalp_fixed_sl"]
+        tp1 = tp2 = price + d * p["scalp_fixed_tp"]
+        risk = p["scalp_fixed_sl"]
     return {
         "kind": "scalp", "direction": d,
         "action": "Scalping : achat sur repli M15" if bull else "Scalping : vente sur rebond M15",
