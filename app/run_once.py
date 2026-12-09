@@ -10,12 +10,13 @@ import time
 from datetime import datetime
 from pathlib import Path
 
+from . import charts
 from . import news
 from . import shadow
 from . import signals as sig
 from .analysis import build_report
 from .config import HISTORY_SIZE
-from .telegram import format_event, format_report, format_signal, send_texts
+from .telegram import format_event, format_report, format_signal, photo, send_texts
 
 OUT = Path("docs/data")
 LATEST = OUT / "latest.json"
@@ -61,6 +62,15 @@ def report_is_due(state, now):
     return now - datetime.fromisoformat(last).timestamp() >= REPORT_EVERY_MIN * 60
 
 
+def chart_or_none(fn, *args):
+    """Image de l'analyse, ou None : un graphique raté ne bloque jamais les messages texte."""
+    try:
+        return fn(*args) if all(a is not None for a in args) else None
+    except Exception as exc:
+        print(f"::warning::Graphique non généré : {type(exc).__name__}: {exc}")
+        return None
+
+
 def main():
     OUT.mkdir(parents=True, exist_ok=True)
     now = int(time.time())
@@ -98,6 +108,9 @@ def main():
         if new:
             print(f"[Signal] Nouveau signal {new['side']} {key} à {new['entry']}")
             signals.insert(0, new)
+            img = chart_or_none(charts.signal_chart, new, (m.get("_frames") or {}).get("M15"))
+            if img:
+                messages.insert(0, photo(img, f"📈 {new['side']} {key} · M15 : zone, entrée, SL et TP"))
             messages.insert(0, format_signal(new))
         else:
             print(f"[Signal] {key} : {status}")
@@ -117,6 +130,9 @@ def main():
         state["last_report_at"] = report["created_at"]
         if any_open:
             messages += format_report(report, os.getenv("DASHBOARD_URL", "").strip())
+            img = chart_or_none(charts.report_chart, report)
+            if img:
+                messages.append(photo(img, "📊 Graphiques H1 · " + " & ".join(report["markets"])))
         else:
             print("[Telegram] Tous les marchés sont fermés : pas de rapport.")
 
