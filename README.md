@@ -237,6 +237,27 @@ Autres conclusions : limiter le stop à 2,5 ATR H1 fait chuter le résultat (+38
 
 Limites du backtest : Deriv ne fournit qu'un an d'historique en D1, donc l'EMA200 D1 est calculée sur moins de bougies au début de la période ; le spread réel varie (il s'élargit pendant les annonces) ; quelques mois de données donnent une estimation, pas une garantie.
 
+## Assistant ICT / SMC (branche `feature/advanced-ict-smc`, en test, pas branché)
+
+Moteur de détection à règles chiffrées (`app/smc.py`), trois stratégies indépendantes (`app/smc_strategies.py` : Trend Following, Liquidity Reversal, Breakout / Retest), score sur 100 et calcul du risque réel au lot minimum Deriv (`app/risk.py`). Les règles exactes sont écrites en tête de ces fichiers. **Ni Telegram ni le dashboard ne l'utilisent** : il ne sera branché que si le backtest out-of-sample le justifie.
+
+Risque : pour chaque setup, risque à 0.01 lot = 0.01 × contrat × (distance entrée–stop + spread + glissement). Au-delà de 2 % du capital de référence (20 $, soit 0,40 $), le setup est marqué « HORS BUDGET – NE PAS TRADER AVEC LE CAPITAL ACTUEL », avec le capital nécessaire pour 1 % et 2 %. Le stop n'est jamais rapproché pour entrer dans le budget.
+
+### Backtest du 09/12/2026 (`python -m app.backtest_smc`)
+Or + EUR/USD, 10/05 → 09/12/2026 (limite de l'historique M5 Deriv), passage toutes les 15 minutes, bougies clôturées uniquement, entrée 5 min après le passage, spread 0,35 $ / 1,2 pip et glissement 0,10 $ / 0,2 pip, une seule position à la fois, 2 pertes par jour au plus. Seuil de score et mode de sortie choisis sur l'in-sample seulement (seuil +20, stop à l'entrée au TP1 puis TP2). Pas de filtre d'annonces (pas d'historique).
+
+| Version | In-sample (10/05 → 24/08) | Validation (24/08 → 16/10) | Out-of-sample (16/10 → 09/12) |
+|---|---|---|---|
+| ICT / SMC, 3 moteurs ensemble | 29 trades, +8,1 R, PF 1,42 | 3 trades, −3,0 R | 16 trades, −1,2 R, PF 0,90 |
+| Trend Following seul | 20 trades, +3,2 R | 2 trades, −2,0 R | 11 trades, +1,7 R |
+| Liquidity Reversal seul | 11 trades, +2,9 R | 1 trade, −1,0 R | 10 trades, −1,7 R |
+| Breakout / Retest seul | 0 trade (scores sous le seuil retenu) | 0 | 0 |
+| Ancien bot (règles de main) | 67 trades, +10,0 R, PF 1,32 | 32 trades, +7,4 R, PF 1,48 | 33 trades, +11,0 R, PF 1,83 |
+
+**Conclusion : aucun avantage démontré pour le moteur ICT / SMC.** Le réglage le meilleur en in-sample ne tient ni en validation ni en out-of-sample, et les échantillons sont trop petits pour conclure dans un sens ou dans l'autre. Les réglages plus permissifs (seuil −10 à +10) perdent dès l'in-sample. L'ancien bot reste meilleur sur les trois périodes.
+
+Petit compte : le stop médian des setups ICT / SMC vaut environ 7 $ (or) et 0,66 $ (EUR/USD) à 0.01 lot, contre 23 $ (2 × 0.01 lot) pour l'ancien bot. Mais avec 20 $, seuls 7 trades sur 48 restaient sous 0,40 $ de risque (tous sur l'EUR/USD), pour −1,56 $ au total. **Aucune version testée ne permet de trader de façon rentable et mesurée avec 20 $.**
+
 ## Limites
 - Les signaux sont indicatifs : vérifie toujours le prix sur ta plateforme avant d'entrer.
 - GitHub peut retarder les exécutions programmées de plusieurs minutes, ou en sauter certaines.
