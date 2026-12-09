@@ -1,0 +1,98 @@
+{
+ "started_at": "2026-12-09T07:32:51+00:00",
+ "started_epoch": 1796801571,
+ "ends_at": "2027-02-03T07:32:51+00:00",
+ "ends_epoch": 1801639971,
+ "protocol": {
+  "rules": {
+   "swing_left": 2,
+   "swing_right": 2,
+   "htf_swing": 3,
+   "disp_atr": 1.0,
+   "fvg_min_gap_atr": 0.1,
+   "eq_tol_atr": 0.1,
+   "poi_max_age": 96,
+   "retest_bars": 3,
+   "m5_bars": 3,
+   "sweep_max_age": 16,
+   "choch_max_after_sweep": 12,
+   "breakout_max_age": 16,
+   "breakout_min_body_atr": 0.8,
+   "retest_tol_atr": 0.25,
+   "sl_buffer_atr": 0.1,
+   "min_sl_atr_m15": 0.5,
+   "min_sl_spreads": 3,
+   "max_sl_atr_h1": 2.0,
+   "max_chase_atr_m15": 0.5,
+   "min_rr": 1.5,
+   "max_tp1_rr": 4.0,
+   "tp1_default_rr": 2.0,
+   "tp2_rr": 3.0,
+   "min_room_r": 1.0,
+   "require_discount": true,
+   "exit": "tp2",
+   "max_hours": 24,
+   "min_score": {
+    "overlap": 60,
+    "london": 60,
+    "newyork": 60,
+    "asia": 75,
+    "off": 80
+   },
+   "engines": {
+    "trend": true,
+    "reversal": true,
+    "breakout": true
+   }
+  },
+  "account": {
+   "capital": 20.0,
+   "currency": "USD",
+   "risk_pct": 1.0,
+   "max_risk_pct": 2.0,
+   "max_daily_loss_pct": 3.0,
+   "max_losses_per_day": 2,
+   "max_open_positions": 1
+  },
+  "spread": {
+   "XAUUSD": 0.35,
+   "EURUSD": 0.00012,
+   "GBPUSD": 0.00016,
+   "USDJPY": 0.016,
+   "GBPJPY": 0.03,
+   "EURJPY": 0.022,
+   "AUDUSD": 0.00015,
+   "USDCAD": 0.0002,
+   "USDCHF": 0.00018
+  },
+  "slippage": {
+   "XAUUSD": 0.1,
+   "EURUSD": 2e-05
+  },
+  "reference_exit": "tp2",
+  "exits": [
+   "tp2",
+   "partial",
+   "tp1"
+  ],
+  "thresholds": {
+   "base": {
+    "overlap": 60,
+    "london": 60,
+    "newyork": 60,
+    "asia": 75,
+    "off": 80
+   },
+   "plus20": {
+    "overlap": 80,
+    "london": 80,
+    "newyork": 80,
+    "asia": 95,
+    "off": 100
+   }
+  }
+ },
+ "duplicates_skipped": 0,
+ "runs": 1,
+ "setups": []
+}
