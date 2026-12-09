@@ -13,6 +13,7 @@ prix d'entrée), puis TP2 ou retour à l'entrée.
 """
 from datetime import datetime, timedelta, timezone
 
+from . import risk as rk
 from .config import ALL_MARKETS, STRATEGY
 
 VALIDITY_MIN = 30          # durée pendant laquelle l'entrée au prix indiqué reste pertinente
@@ -329,6 +330,7 @@ def _make_signal(m, now, p, bull, stop, tp1, tp2, zone, reasons, min_rr, kind, m
         "status_label": LABELS["actif"],
         "stop_current": round(stop, d),
         "per_001": value_per_001(key, price, stop, tp1, tp2, m.get("usd_rates")),
+        "risk_check": _risk_check(key, price, stop, tp1, tp2, p.get("exit", "partial"), m.get("usd_rates")),
         "exit": p.get("exit", "partial"),
         "news_warning": _news_warning(m.get("news_near"), now),
         "result_r": None,
@@ -336,6 +338,16 @@ def _make_signal(m, now, p, bull, stop, tp1, tp2, zone, reasons, min_rr, kind, m
         "closed_at": None,
     }
     return signal, "Signal envoyé"
+
+
+def _risk_check(key, entry, sl, tp1, tp2, exit_mode, usd_rates):
+    """Risque réel au plus petit lot pour le compte de référence (config.ACCOUNT).
+    N'influence pas la détection : le signal est émis pareil, avec la mention
+    HORS BUDGET si le risque dépasse la limite du compte."""
+    try:
+        return rk.position(key, entry, sl, tp1, tp2, exit_mode, usd_rates=usd_rates)
+    except (ValueError, KeyError, ZeroDivisionError):
+        return None
 
 
 def _close(s, status, epoch, result_r):
@@ -356,6 +368,10 @@ def track(s, m5_frame, now):
     sgn = s["direction"]
     # Les bougies postérieures à celle où le signal a été émis.
     start = (s["created_epoch"] // 300 + 1) * 300
+    # TP1 déjà atteint lors d'un passage précédent : seules les bougies qui suivent
+    # comptent (sinon un retour à l'entrée antérieur au TP1 clôturerait le trade à tort).
+    if s["status"] == "tp1" and s.get("tp1_epoch"):
+        start = max(start, int(s["tp1_epoch"]) + 1)
     candles = m5_frame[m5_frame["epoch"] >= start]
     last_close = None
     for c in candles.itertuples():
