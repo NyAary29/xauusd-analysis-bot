@@ -296,8 +296,17 @@ def format_event(s, event):
     return "\n".join(lines)
 
 
+PHOTO_CAPTION_LEN = 1024
+
+
+def photo(png, caption=""):
+    """Élément de message image pour send_texts."""
+    return {"photo": png, "caption": caption}
+
+
 def send_texts(texts):
-    """Envoie des messages. Retourne None si Telegram n'est pas configuré,
+    """Envoie des messages, dans l'ordre. Un élément est un texte (HTML) ou une
+    image créée par `photo()`. Retourne None si Telegram n'est pas configuré,
     sinon True/False selon le succès de tous les envois."""
     token = os.getenv("TELEGRAM_BOT_TOKEN", "").strip()
     chat_id = os.getenv("TELEGRAM_CHAT_ID", "").strip()
@@ -308,12 +317,21 @@ def send_texts(texts):
     ok = True
     for text in texts:
         try:
-            response = requests.post(
-                f"https://api.telegram.org/bot{token}/sendMessage",
-                json={"chat_id": chat_id, "text": text[:MAX_LEN], "parse_mode": "HTML",
-                      "disable_web_page_preview": True},
-                timeout=20,
-            )
+            if isinstance(text, dict):
+                response = requests.post(
+                    f"https://api.telegram.org/bot{token}/sendPhoto",
+                    data={"chat_id": chat_id, "caption": text.get("caption", "")[:PHOTO_CAPTION_LEN],
+                          "parse_mode": "HTML"},
+                    files={"photo": ("analyse.png", text["photo"], "image/png")},
+                    timeout=40,
+                )
+            else:
+                response = requests.post(
+                    f"https://api.telegram.org/bot{token}/sendMessage",
+                    json={"chat_id": chat_id, "text": text[:MAX_LEN], "parse_mode": "HTML",
+                          "disable_web_page_preview": True},
+                    timeout=20,
+                )
         except requests.RequestException as exc:
             print(f"[Telegram] Erreur réseau : {exc}")
             ok = False
@@ -326,5 +344,5 @@ def send_texts(texts):
             print(f"[Telegram] Échec HTTP {response.status_code} : {description}")
             ok = False
         else:
-            print("[Telegram] Message envoyé.")
+            print("[Telegram] " + ("Image envoyée." if isinstance(text, dict) else "Message envoyé."))
     return ok

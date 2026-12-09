@@ -33,9 +33,16 @@ La planification interne de GitHub (minutes 07, 22, 37, 52) reste active en seco
 
 | Message | Quand |
 |---|---|
-| 📊 Rapport d'analyse complet | environ une fois par heure (au premier passage au moins 55 minutes après le précédent), et à chaque lancement manuel |
-| 🚨 Signal d'entrée | dès qu'un signal se confirme, à n'importe quel passage |
+| 📊 Rapport d'analyse complet, suivi d'une image H1 | environ une fois par heure (au premier passage au moins 55 minutes après le précédent), et à chaque lancement manuel |
+| 🚨 Signal d'entrée, suivi d'une image M15 | dès qu'un signal se confirme, à n'importe quel passage |
 | 🎯 Suivi d'un trade (TP1, TP2, retour à l'entrée, SL) | au passage qui suit le moment où le niveau est touché |
+
+### Images (`app/charts.py`)
+Les images montrent ce que le bot a déjà calculé, sans rien changer à l'analyse. Elles sont dessinées avec matplotlib, sur fond sombre, heures de Madagascar :
+- **Rapport horaire** : un panneau H1 par marché (environ 5 derniers jours). On y voit les bougies, les EMA 20/50/200, les supports (S) et résistances (R), le FVG le plus proche, et la zone du plan d'entrée avec son invalidation et ses objectifs. Le titre donne le biais et la direction par unité de temps.
+- **Signal d'entrée** : bougies M15 clôturées au moment du signal (24 dernières heures), avec la zone d'entrée, l'entrée, le SL, le TP1 et le TP2. Un bandeau indique le risque pour le compte de 20 $, ou « HORS BUDGET – NE PAS TRADER AVEC LE CAPITAL ACTUEL ».
+
+Si une image ne peut pas être générée, le message texte part quand même (avertissement `::warning::` dans GitHub Actions). Le test discret ICT / SMC n'envoie aucune image.
 
 Aucun rapport n'est envoyé quand les deux marchés sont fermés, c'est-à-dire le week-end. Pour recevoir un rapport tout de suite : **Actions → XAUUSD & EURUSD hourly analysis → Run workflow**.
 
