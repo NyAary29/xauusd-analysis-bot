@@ -682,6 +682,7 @@ def analyze_market(api, key, info, now):
     market_open = bool(info.get("open", True)) and not info.get("suspended")
     m = analyze_frames(key, frames, decimals, now, market_open)
     m["symbol"] = info["symbol"]
+    m["_frames"] = frames  # bougies brutes pour le test ICT/SMC (app/shadow.py), retiré avant publication
     return m
 
 

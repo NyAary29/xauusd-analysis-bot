@@ -162,6 +162,16 @@ Exemple : SL à 13 pips sur l'EUR/USD → 0.01 lot perd 1,30 $ ; 0.05 lot perd 6
 
 **Avec un petit compte (moins de 5 000 $), ne prends pas les signaux sur l'or** : un seul stop peut coûter une grosse part du compte, ou tout le compte. Chaque signal indique le capital minimal conseillé pour ce trade : en dessous, laisse passer le trade.
 
+### Risque réel dans chaque signal (compte de référence de 20 $)
+Chaque signal commence par un bloc **RISQUE RÉEL**, calculé par `app/risk.py` pour le compte de `ACCOUNT` (`app/config.py`, 20 $ par défaut) :
+- distance du SL, plus le spread estimé ;
+- lot à utiliser (risque visé 1 %, au pas de 0.01) et perte en $ et en % si le SL est touché ;
+- capital nécessaire pour ne risquer que 2 % ou 1 % au plus petit lot.
+
+Le risque compte le spread et le glissement estimés (`SPREAD`, `SLIPPAGE`). Avec la sortie partielle, le plus petit trade est 2 × 0.01 lot. Si ce plus petit trade risque plus de 2 % du capital (0,40 $ pour 20 $), le signal porte en tête **« HORS BUDGET – NE PAS TRADER AVEC LE CAPITAL ACTUEL »** : il reste affiché pour l'observation et l'apprentissage. Ce calcul ne change ni la détection ni les niveaux des signaux. Le stop n'est jamais rapproché pour entrer dans le budget.
+
+Exemple réel : le signal or du 04/12/2026 (SL à 144,86 $) aurait coûté 290,62 $ au plus petit lot, soit 1 453 % d'un compte de 20 $. Il faudrait environ 14 500 $ pour ne risquer que 2 %.
+
 Les résultats sont suivis en R (1 R = la distance au stop) et en pips. Le bilan du dashboard est donc le même quel que soit le lot de chacun.
 
 Les variables de dépôt `CAPITAL_USD`, `RISK_PCT` et `TARGET_USD` ne sont plus utilisées et peuvent être supprimées.
@@ -236,6 +246,50 @@ Les quatre mois sont gagnants alors que les réglages étaient choisis sans les 
 Autres conclusions : limiter le stop à 2,5 ATR H1 fait chuter le résultat (+38 R → +10 R sur 240 jours) et n'est pas retenu ; la limite de 2 pertes par jour ne change rien au backtest mais est gardée comme garde-fou.
 
 Limites du backtest : Deriv ne fournit qu'un an d'historique en D1, donc l'EMA200 D1 est calculée sur moins de bougies au début de la période ; le spread réel varie (il s'élargit pendant les annonces) ; quelques mois de données donnent une estimation, pas une garantie.
+
+## Assistant ICT / SMC (branche `feature/advanced-ict-smc`, en test, pas branché)
+
+Moteur de détection à règles chiffrées (`app/smc.py`), trois stratégies indépendantes (`app/smc_strategies.py` : Trend Following, Liquidity Reversal, Breakout / Retest), score sur 100 et calcul du risque réel au lot minimum Deriv (`app/risk.py`). Les règles exactes sont écrites en tête de ces fichiers. **Ni Telegram ni le dashboard ne l'utilisent** : il tourne en test discret (voir plus bas) et ne sera branché que si les résultats le justifient.
+
+Risque : pour chaque setup, risque à 0.01 lot = 0.01 × contrat × (distance entrée–stop + spread + glissement). Au-delà de 2 % du capital de référence (20 $, soit 0,40 $), le setup est marqué « HORS BUDGET – NE PAS TRADER AVEC LE CAPITAL ACTUEL », avec le capital nécessaire pour 1 % et 2 %. Le stop n'est jamais rapproché pour entrer dans le budget.
+
+### Backtest du 09/12/2026 (`python -m app.backtest_smc`)
+Or + EUR/USD, 10/05 → 09/12/2026 (limite de l'historique M5 Deriv), passage toutes les 15 minutes, bougies clôturées uniquement, entrée 5 min après le passage, spread 0,35 $ / 1,2 pip et glissement 0,10 $ / 0,2 pip, une seule position à la fois, 2 pertes par jour au plus. Seuil de score et mode de sortie choisis sur l'in-sample seulement (seuil +20, stop à l'entrée au TP1 puis TP2). Pas de filtre d'annonces (pas d'historique).
+
+| Version | In-sample (10/05 → 24/08) | Validation (24/08 → 16/10) | Out-of-sample (16/10 → 09/12) |
+|---|---|---|---|
+| ICT / SMC, 3 moteurs ensemble | 29 trades, +8,1 R, PF 1,42 | 3 trades, −3,0 R | 16 trades, −1,2 R, PF 0,90 |
+| Trend Following seul | 20 trades, +3,2 R | 2 trades, −2,0 R | 11 trades, +1,7 R |
+| Liquidity Reversal seul | 11 trades, +2,9 R | 1 trade, −1,0 R | 10 trades, −1,7 R |
+| Breakout / Retest seul | 0 trade (scores sous le seuil retenu) | 0 | 0 |
+| Ancien bot (règles de main) | 67 trades, +10,0 R, PF 1,32 | 32 trades, +7,4 R, PF 1,48 | 33 trades, +11,0 R, PF 1,83 |
+
+**Conclusion : aucun avantage démontré pour le moteur ICT / SMC.** Le réglage le meilleur en in-sample ne tient ni en validation ni en out-of-sample, et les échantillons sont trop petits pour conclure dans un sens ou dans l'autre. Les réglages plus permissifs (seuil −10 à +10) perdent dès l'in-sample. L'ancien bot reste meilleur sur les trois périodes.
+
+Petit compte : le stop médian des setups ICT / SMC vaut environ 7 $ (or) et 0,66 $ (EUR/USD) à 0.01 lot, contre 23 $ (2 × 0.01 lot) pour l'ancien bot. Mais avec 20 $, seuls 7 trades sur 48 restaient sous 0,40 $ de risque (tous sur l'EUR/USD), pour −1,56 $ au total. **Aucune version testée ne permet de trader de façon rentable et mesurée avec 20 $.**
+
+### Test discret pendant 8 semaines (`app/shadow.py`)
+Le moteur ICT / SMC tourne à chaque passage du bot, **après** l'ancien bot et sans l'influencer. Il n'envoie aucun message, ne publie rien sur le dashboard et ne passe aucun ordre. Ses setups sont enregistrés dans `data/smc_shadow.json` (hors de `docs/`) pendant 56 jours, à partir du premier passage en ligne. Pour chaque setup, le fichier garde :
+- marché, session, stratégie, sens ;
+- entrée théorique (prix au passage + spread + glissement), SL, TP1, TP2 et la liquidité visée ;
+- score détaillé, confirmations, justification et invalidation ;
+- risque au lot minimum, capital nécessaire, et si le trade tient dans les 20 $ ;
+- conditions de marché (ATR M15 et H1, structure par unité de temps, biais de l'ancien bot, annonce proche) ;
+- résultat et R obtenus pour trois sorties.
+
+Protocole fixé avant la collecte, recopié dans le fichier (`protocol`) :
+- **Règles figées** pendant 8 semaines : aucune retouche d'après les résultats observés. Toute modification devra être validée sur de nouvelles données.
+- **Seuil** : un setup est enregistré au seuil de score de base de sa session. Le seuil +20 (choisi sur l'in-sample le 09/12/2026) est évalué séparément à partir du score enregistré.
+- **Une position à la fois** : un seul setup ouvert par marché et par moteur. Les doublons sont comptés, pas enregistrés.
+- **Sortie de référence** : stop à l'entrée au TP1 puis TP2. La sortie partielle et la sortie au TP1 sont mesurées aussi. Clôture au marché après 24 h.
+- **Prudence** : si le stop et l'objectif sont touchés dans la même bougie M5, c'est le stop qui est retenu.
+
+Une erreur dans ce test est journalisée (`::warning::` dans GitHub Actions) et n'empêche jamais l'ancien bot de fonctionner.
+
+Rapport final (ou intermédiaire) : `python -m app.shadow_report --out rapport.md`. Il compare l'ancien bot (signaux réels de `docs/data/signals.json`) et le moteur ICT / SMC sur la même période : réussite, Profit Factor, expectancy en R, drawdown maximal, nombre de trades, par instrument, stratégie et session, et résultat pour un compte de 20 $. Sous 30 trades clôturés d'un côté, le rapport le signale : pas de conclusion statistique possible.
+
+### Correctif du suivi des signaux (09/12/2026)
+Une fois le TP1 atteint, le passage suivant relisait les bougies depuis l'entrée, y compris celles d'avant le TP1. Un passage au prix d'entrée *avant* le TP1 clôturait alors le trade à tort en « retour à l'entrée ». Seules les bougies qui suivent le TP1 comptent désormais. Le backtest n'était pas touché (chaque trade y est suivi en un seul appel). Les résultats déjà enregistrés en direct ne sont pas recalculés.
 
 ## Limites
 - Les signaux sont indicatifs : vérifie toujours le prix sur ta plateforme avant d'entrer.

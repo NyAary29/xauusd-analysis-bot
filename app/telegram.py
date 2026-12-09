@@ -151,6 +151,38 @@ def _money(s, key, sign):
     return f" · {sign}{_usd(v[key])} / 0.01 lot" if v else ""
 
 
+def format_risk(s):
+    """Bloc RISQUE RÉEL en tête du signal (compte de référence de config.ACCOUNT)."""
+    r = s.get("risk_check")
+    if not r:
+        return []
+    d = s["decimals"]
+    n = 2 if r["min_lot"] > 0.015 else 1
+    lots = f"{r['lot']:.2f}" + (f" ({n} × {r['lot'] / n:.2f})" if n > 1 and r["lot"] else "")
+    lines = [""]
+    if not r["tradable"]:
+        lines += [f"⛔⛔ <b>{escape(r['label'])}</b> ⛔⛔",
+                  "<i>Signal affiché pour observation et apprentissage seulement.</i>"]
+    else:
+        lines.append(f"✅ <b>Compatible avec le compte de {r['capital']:g} $</b>")
+    lines += [
+        f"💰 <b>RISQUE RÉEL (compte de {r['capital']:g} $)</b>",
+        f"• Distance du SL : {_pips(s, s['entry'], s['sl'])} ({px(abs(s['entry'] - s['sl']), d)})"
+        f" + spread estimé {px(r['spread'], d)}",
+    ]
+    if r["tradable"]:
+        lines.append(f"• Lot à utiliser : <b>{lots}</b>")
+        lines.append(f"• Perte si SL touché : <b>{_usd(r['risk_usd'])}</b> soit <b>{r['risk_pct']:g} %</b> du capital")
+    else:
+        lines.append(f"• Lot minimum : {r['min_lot']:.2f}" + (f" ({n} × 0.01, sortie partielle)" if n > 1 else "")
+                     + " · aucun lot possible dans le budget")
+        lines.append(f"• Perte si SL touché au lot minimum : <b>{_usd(r['risk_at_min_lot_usd'])}</b> soit "
+                     f"<b>{r['risk_at_min_lot_pct']:g} %</b> du capital (limite : {_usd(r['budget_usd'])}, 2 %)")
+    lines.append(f"• Capital nécessaire : {r['capital_needed_2pct']:,.0f} $ (risque 2 %) · "
+                 f"{r['capital_needed_1pct']:,.0f} $ (risque 1 %)".replace(",", " "))
+    return lines
+
+
 def format_signal(s):
     icon = "🟢" if s["direction"] > 0 else "🔴"
     d = s["decimals"]
@@ -168,6 +200,9 @@ def format_signal(s):
         f"🚨 <b>SIGNAL {s['side']} · {escape(s['market'])}</b> {icon} · "
         + KIND_TEXT.get(s.get("kind"), "📈 tendance"),
         f"🕒 {mg_time(s['created_at'])} (heure de Madagascar)",
+    ]
+    lines += format_risk(s)
+    lines += [
         sep,
         "📝 <b>ORDRE À PASSER (MT5)</b>",
         f"• Symbole : <b>{escape(s['market'])}</b>",
@@ -220,7 +255,7 @@ def format_signal(s):
         # Plus petite taille possible : 0.01 lot par position (deux positions en sortie partielle).
         n = 2 if s.get("exit", "partial") == "partial" else 1
         sl_usd = n * (s["per_001"].get("sl") or 0)
-        if sl_usd:
+        if sl_usd and not s.get("risk_check"):   # remplacé par le bloc RISQUE quand il existe
             lines.append(f"⚠️ <b>Capital minimal conseillé : {_usd(sl_usd * 50)}</b> "
                          f"(au plus petit lot, {n} × 0.01, le SL coûte {_usd(sl_usd)} : "
                          f"il ne doit pas dépasser 2 % du compte)")

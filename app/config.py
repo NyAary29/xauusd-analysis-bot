@@ -7,7 +7,7 @@ def _fx(key, emoji, active=False):
         "label": f"{base}/{quote}", "emoji": emoji, "active": active,
         "symbols": [f"frx{key}", key], "names": [f"{base}/{quote}".lower(), key.lower()],
         "pip": 0.01 if quote == "JPY" else 0.0001, "contract": 100000,
-        "base": base, "quote": quote,
+        "base": base, "quote": quote, "min_lot": 0.01, "lot_step": 0.01,
     }
 
 
@@ -20,7 +20,7 @@ ALL_MARKETS = {
         "symbols": ["frxXAUUSD", "XAUUSD"], "names": ["gold/usd", "goldusd"],
         "pip": 0.1,
         "contract": 100,       # Deriv MT5 : 1 lot = 100 onces, 0.01 lot = 1 $ par mouvement de 1 $
-        "base": "XAU", "quote": "USD",
+        "base": "XAU", "quote": "USD", "min_lot": 0.01, "lot_step": 0.01,
     },
     "EURUSD": _fx("EURUSD", "💶", active=True),
     "GBPUSD": _fx("GBPUSD", "💷"),
@@ -132,6 +132,63 @@ STRATEGY = {
     "require_h4": False,      # exiger un H4 orienté dans le sens du trade (score >= 15)
     "exit": "partial",        # "partial" : 50 % au TP1 puis stop à l'entrée, reste au TP2
                               # "tp1" : tout fermer au TP1 ; "tp2" : stop à l'entrée au TP1, tout au TP2
+}
+
+# --------------------------------------------------------------------------
+# Assistant ICT / SMC (app/smc.py, app/smc_strategies.py, app/risk.py)
+# --------------------------------------------------------------------------
+
+# Compte de référence. Le bot n'exécute aucun ordre : ces valeurs servent à
+# calculer le lot et le risque réel affichés avec chaque setup.
+ACCOUNT = {
+    "capital": 20.0,          # USD
+    "currency": "USD",
+    "risk_pct": 1.0,          # risque visé par trade (le lot est calculé pour ce risque)
+    "max_risk_pct": 2.0,      # au-delà, setup « HORS BUDGET » (affiché pour observation seulement)
+    "max_daily_loss_pct": 3.0,
+    "max_losses_per_day": 2,
+    "max_open_positions": 1,
+}
+
+# Coûts d'exécution estimés sur Deriv MT5 (prudents), en unités de prix.
+# Pas de commission sur les comptes Deriv MT5 standard : le coût est dans le spread.
+SPREAD = {"XAUUSD": 0.35, "EURUSD": 0.00012, "GBPUSD": 0.00016, "USDJPY": 0.016,
+          "GBPJPY": 0.03, "EURJPY": 0.022, "AUDUSD": 0.00015, "USDCAD": 0.0002, "USDCHF": 0.00018}
+SLIPPAGE = {"XAUUSD": 0.10, "EURUSD": 0.00002}
+COMMISSION_PER_LOT = 0.0
+
+# Paramètres des trois moteurs. Fenêtres en nombre de bougies.
+SMC = {
+    "swing_left": 2, "swing_right": 2,       # pivots M15/M5
+    "htf_swing": 3,                           # pivots H1/H4/D1 (3 bougies de part et d'autre)
+    "disp_atr": 1.0,                          # displacement : corps >= 1 ATR
+    "fvg_min_gap_atr": 0.1,
+    "eq_tol_atr": 0.1,                        # equal highs/lows : écart <= 0.1 ATR
+    "poi_max_age": 96,                        # zone M15 (OB/FVG) prise en compte : 24 h
+    "retest_bars": 3,                         # le retour en zone doit dater des 3 dernières M15
+    "m5_bars": 3,                             # confirmation sur les 3 dernières M5 clôturées
+    "sweep_max_age": 16,                      # reversal : sweep dans les 4 dernières heures
+    "choch_max_after_sweep": 12,              # CHoCH au plus 3 h après le sweep
+    "breakout_max_age": 16,                   # breakout : cassure dans les 4 dernières heures
+    "breakout_min_body_atr": 0.8,
+    "retest_tol_atr": 0.25,
+    "sl_buffer_atr": 0.1,                     # marge sous l'invalidation, en ATR M15
+    "min_sl_atr_m15": 0.5,                    # stop plus serré que ça : bruit, setup rejeté
+    "min_sl_spreads": 3,                      # stop d'au moins 3 spreads
+    "max_sl_atr_h1": 2.0,                     # stop plus large : setup rejeté
+    "max_chase_atr_m15": 0.5,                 # prix déjà parti à plus de 0.5 ATR de la zone : rejeté
+    "min_rr": 1.5,                            # TP1 à au moins 1.5 R
+    "max_tp1_rr": 4.0,                        # au-delà, TP1 = tp1_default_rr
+    "tp1_default_rr": 2.0,
+    "tp2_rr": 3.0,
+    "min_room_r": 1.0,                        # liquidité H1 opposée à moins de 1 R : rejeté
+    "require_discount": True,                 # trend : achat en discount, vente en premium (H1)
+    "exit": "tp2",                            # "tp2" : stop à l'entrée au TP1, tout au TP2 (1 seul lot de 0.01 suffit)
+                                              # "partial" : 50 % au TP1 (2 x 0.01 lot minimum) ; "tp1" : tout au TP1
+    "max_hours": 24,                          # trade intraday encore ouvert : clôturé au marché
+    # Score minimal par session (le score ne remplace jamais les conditions obligatoires).
+    "min_score": {"overlap": 60, "london": 60, "newyork": 60, "asia": 75, "off": 80},
+    "engines": {"trend": True, "reversal": True, "breakout": True},
 }
 
 # Nombre de bougies H1 envoyées au graphique du dashboard.

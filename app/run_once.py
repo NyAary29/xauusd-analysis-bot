@@ -11,6 +11,7 @@ from datetime import datetime
 from pathlib import Path
 
 from . import news
+from . import shadow
 from . import signals as sig
 from .analysis import build_report
 from .config import HISTORY_SIZE
@@ -100,6 +101,11 @@ def main():
             messages.insert(0, format_signal(new))
         else:
             print(f"[Signal] {key} : {status}")
+
+    # 1 bis) Test discret ICT/SMC : enregistré à part, sans message ni effet sur ce qui précède.
+    shadow.run(report, now)
+    for m in report["markets"].values():
+        m.pop("_frames", None)
 
     # 2) Rapport complet et historique : une fois par heure.
     due = report_is_due(state, now)
