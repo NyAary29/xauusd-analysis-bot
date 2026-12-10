@@ -93,6 +93,133 @@
   }
  },
  "duplicates_skipped": 0,
- "runs": 105,
- "setups": []
+ "runs": 106,
+ "setups": [
+  {
+   "id": "XAUUSD-trend-1796893293",
+   "market": "XAUUSD",
+   "session": "london",
+   "engine": "trend",
+   "type": "Trend Following",
+   "side": "BUY",
+   "direction": 1,
+   "created_epoch": 1796893293,
+   "created_at": "2026-12-10T09:01:33+00:00",
+   "price_at_signal": 3771.16,
+   "entry": 3771.6099999999997,
+   "sl": 3763.5007263614,
+   "tp1": 3783.728868040942,
+   "tp2": 3788.5388918859826,
+   "rr1": 1.49,
+   "rr2": 2.09,
+   "tp1_target": "sommet M15",
+   "tp2_target": "sommet H1",
+   "zone": [
+    3768.45,
+    3773.5
+   ],
+   "score": 74,
+   "score_detail": {
+    "structure": 20,
+    "liquidity": 7,
+    "displacement": 0,
+    "order_block": 10,
+    "fvg": 10,
+    "premium_discount": 10,
+    "price_action": 8,
+    "mtf": 0,
+    "session": 9
+   },
+   "min_score": 60,
+   "confirmations": [
+    "Tendance H1 haussière (BOS)",
+    "H4 aligné",
+    "IFVG M15 3768.4 – 3773.5 retesté",
+    "Discount H1 (27% du range)",
+    "bougie de rejet haussière M5"
+   ],
+   "justification": "Tendance de structure H1 haussière. Le prix corrige vers le discount du range H1 et revient pour la première fois sur un IFVG M15 (3768.4 – 3773.5). Confirmation M5 : bougie de rejet haussière M5. Continuation attendue vers la liquidité au-dessus.",
+   "invalidation": "Clôture M15 sous 3763.5 (au-delà de l'invalidation structurelle 3764.6)",
+   "risk_at_min_lot_usd": 8.11,
+   "risk_at_min_lot_pct": 40.5,
+   "capital_needed_2pct": 405.0,
+   "tradable_20usd": false,
+   "spread_estimate": 0.35,
+   "slippage_estimate": 0.1,
+   "conditions": {
+    "atr_m15": 10.992736385997182,
+    "atr_h1": 26.35309590981697,
+    "structure": {
+     "D1": "▼",
+     "H4": "▲",
+     "H1": "▲",
+     "M15": "▼",
+     "M5": "▼"
+    },
+    "old_bot_bias": "Baissier faible",
+    "old_bot_score": -24,
+    "news_near": null
+   },
+   "max_hours": 24,
+   "status": "actif",
+   "result_r": null,
+   "closed_at": null,
+   "outcomes": {
+    "tp2": {
+     "direction": 1,
+     "created_epoch": 1796893293,
+     "status": "actif",
+     "sl": 3763.5007263614,
+     "tp1": 3783.728868040942,
+     "tp2": 3788.5388918859826,
+     "entry": 3771.6099999999997,
+     "risk": 8.109273638599461,
+     "rr1": 1.4944455670181722,
+     "rr2": 2.087596576517386,
+     "exit": "tp2",
+     "max_hours": 24,
+     "pip": null,
+     "result_r": null,
+     "closed_epoch": null,
+     "closed_at": null
+    },
+    "partial": {
+     "direction": 1,
+     "created_epoch": 1796893293,
+     "status": "actif",
+     "sl": 3763.5007263614,
+     "tp1": 3783.728868040942,
+     "tp2": 3788.5388918859826,
+     "entry": 3771.6099999999997,
+     "risk": 8.109273638599461,
+     "rr1": 1.4944455670181722,
+     "rr2": 2.087596576517386,
+     "exit": "partial",
+     "max_hours": 24,
+     "pip": null,
+     "result_r": null,
+     "closed_epoch": null,
+     "closed_at": null
+    },
+    "tp1": {
+     "direction": 1,
+     "created_epoch": 1796893293,
+     "status": "actif",
+     "sl": 3763.5007263614,
+     "tp1": 3783.728868040942,
+     "tp2": 3788.5388918859826,
+     "entry": 3771.6099999999997,
+     "risk": 8.109273638599461,
+     "rr1": 1.4944455670181722,
+     "rr2": 2.087596576517386,
+     "exit": "tp1",
+     "max_hours": 24,
+     "pip": null,
+     "result_r": null,
+     "closed_epoch": null,
+     "closed_at": null
+    }
+   }
+  }
+ ]
 }
