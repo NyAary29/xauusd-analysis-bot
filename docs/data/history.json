@@ -1,5 +1,24 @@
 [
  {
+  "created_at": "2026-12-10T04:46:44.882363+00:00",
+  "markets": {
+   "XAUUSD": {
+    "price": 3792.86,
+    "score": 3,
+    "bias": "Neutre / range",
+    "aligned": 0,
+    "market_open": true
+   },
+   "EURUSD": {
+    "price": 1.08774,
+    "score": -13,
+    "bias": "Neutre / range",
+    "aligned": 0,
+    "market_open": true
+   }
+  }
+ },
+ {
   "created_at": "2026-12-10T03:46:38.300359+00:00",
   "markets": {
    "XAUUSD": {
