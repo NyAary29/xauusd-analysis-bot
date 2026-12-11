@@ -35,6 +35,9 @@ jobs:
           DERIV_WS_URL: wss://api.derivws.com/trading/v1/options/ws/public
         run: python -m app.backtest --days 180 --save
 
+      - name: Bilan de qualité (skill backtest-expert)
+        run: python -m app.backtest_review --save
+
       - name: Commit backtest result
         run: |
           git config user.name "github-actions[bot]"

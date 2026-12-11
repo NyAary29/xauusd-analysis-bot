@@ -254,6 +254,24 @@ Autres conclusions : limiter le stop à 2,5 ATR H1 fait chuter le résultat (+38
 
 Limites du backtest : Deriv ne fournit qu'un an d'historique en D1, donc l'EMA200 D1 est calculée sur moins de bougies au début de la période ; le spread réel varie (il s'élargit pendant les annonces) ; quelques mois de données donnent une estimation, pas une garantie.
 
+## Skills Claude Code (`.claude/skills/`)
+Trois skills du dépôt [tradermonty/claude-trading-skills](https://github.com/tradermonty/claude-trading-skills) (licence MIT, copiée dans `.claude/skills/LICENSE-claude-trading-skills`, commit `1a5bd05` du 10/12/2026). Elles servent quand tu travailles sur le bot avec Claude Code ; le bot lui-même n'en dépend que pour le bilan de qualité ci-dessous. Les tests des skills n'ont pas été copiés.
+
+| Skill | Usage avec ce bot | Clé API |
+|---|---|---|
+| `backtest-expert` | Méthode de validation (tests de robustesse, frictions, walk-forward) et note du backtest | aucune |
+| `technical-analyst` | Lecture d'images de graphiques (forex compris) : tendance, supports/résistances, scénarios. Lui donner les images H1/M15 du bot | aucune (son script optionnel demande FMP) |
+| `market-news-analyst` | Revue des actualités des 10 derniers jours et de leur effet sur l'or et les devises (FOMC, BCE, géopolitique), par recherche web | aucune |
+
+Non retenues : la majorité des skills vise les actions américaines et demande FMP, FINVIZ ou Alpaca. Le journal (`trader-memory-core`, `pre-trade-discipline-gate`, `drawdown-circuit-breaker`) suppose des thèses sur actions ; `app/risk.py` couvre déjà les garde-fous du compte.
+
+### Bilan de qualité (`python -m app.backtest_review`)
+Passe le résultat de `docs/data/backtest.json` au script de `backtest-expert`. Les R sont convertis en % du compte au risque de `ACCOUNT["risk_pct"]` (1 %), et le drawdown est la plus forte baisse de la somme des R. Le bilan ajoute ce que la skill ne voit pas : la part des trades prenables avec le compte de 20 $ au lot minimum. Le workflow **Weekly backtest** l'enregistre dans `backtest.json` (clé `quality`). `--live` fait le même bilan sur les signaux réels clôturés.
+
+Résultat au 11/12/2026 (backtest de 180 jours) : **VALIDATION_REQUIRED**, note 56/100. Le blocage vient de la durée : la skill exige 5 ans d'historique, et Deriv n'en fournit qu'un. Elle signale aussi 10 réglages choisis par backtest (risque de sur-optimisation). **0 trade sur 107** tenait dans 2 % de risque d'un compte de 20 $ au lot minimum. Les signaux réels (2 trades) sont trop peu nombreux pour être jugés.
+
+Le bilan ne change aucune règle de signal ni le test discret ICT/SMC.
+
 ## Assistant ICT / SMC (branche `feature/advanced-ict-smc`, en test, pas branché)
 
 Moteur de détection à règles chiffrées (`app/smc.py`), trois stratégies indépendantes (`app/smc_strategies.py` : Trend Following, Liquidity Reversal, Breakout / Retest), score sur 100 et calcul du risque réel au lot minimum Deriv (`app/risk.py`). Les règles exactes sont écrites en tête de ces fichiers. **Ni Telegram ni le dashboard ne l'utilisent** : il tourne en test discret (voir plus bas) et ne sera branché que si les résultats le justifient.
