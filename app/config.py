@@ -141,7 +141,7 @@ STRATEGY = {
 # Compte de référence. Le bot n'exécute aucun ordre : ces valeurs servent à
 # calculer le lot et le risque réel affichés avec chaque setup.
 ACCOUNT = {
-    "capital": 20.0,          # USD
+    "capital": 200.0,         # USD (20 $ jusqu'au 11/12/2026)
     "currency": "USD",
     "risk_pct": 1.0,          # risque visé par trade (le lot est calculé pour ce risque)
     "max_risk_pct": 2.0,      # au-delà, setup « HORS BUDGET » (affiché pour observation seulement)

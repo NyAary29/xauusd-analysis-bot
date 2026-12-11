@@ -204,7 +204,7 @@ def test_lot_scales_down_never_up_with_bigger_account():
 
 
 def test_daily_guard():
-    g = rk.DailyGuard()
+    g = rk.DailyGuard(account={"capital": 20.0})
     assert g.allows([], 0)[0]
     assert not g.allows([], 1)[0]
     assert not g.allows([-0.2, -0.2], 0)[0]
@@ -260,3 +260,15 @@ def test_engines_produce_consistent_setups_without_lookahead():
             assert s["position"]["label"] in ("TRADABLE", rk.OUT_OF_BUDGET)
         assert set(r["status"]) == set(S.ENGINES)
     assert found > 0
+
+
+def test_200_usd_account_budget():
+    acc = {"capital": 200.0}
+    # Stop EUR/USD de 30 pips : 3,14 $ au lot minimum, sous 4 $ (2 % de 200 $).
+    pos = rk.position("EURUSD", 1.08000, 1.07700, account=acc)
+    assert pos["tradable"] and pos["budget_usd"] == 4.0
+    # Stop or de 10 $ : environ 10,45 $ au lot minimum, au-delà de 4 $.
+    assert not rk.position("XAUUSD", 4000, 3990, account=acc)["tradable"]
+    # Perte du jour plafonnée à 3 % : 6 $.
+    g = rk.DailyGuard(account=acc)
+    assert g.allows([-5.0], 0)[0] and not g.allows([-6.0], 0)[0]

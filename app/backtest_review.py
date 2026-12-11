@@ -20,7 +20,7 @@ import importlib.util
 import json
 from pathlib import Path
 
-from .config import ACCOUNT
+from .config import ACCOUNT, STRATEGY
 from .risk import position
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -84,14 +84,16 @@ def metrics(r_values, risk_pct):
     }
 
 
-def budget_share(trades, account=None):
-    """Combien de trades auraient tenu dans le budget de risque du compte au lot minimum."""
+def budget_share(trades, account=None, exit_mode=None):
+    """Combien de trades auraient tenu dans le budget de risque du compte au plus petit lot
+    possible avec la sortie des signaux (partielle : 2 x 0.01 lot)."""
+    exit_mode = exit_mode or STRATEGY.get("exit", "partial")
     checked = ok = 0
     for t in trades:
         if t.get("entry") is None or t.get("sl") is None:
             continue
         try:
-            p = position(t["market"], t["entry"], t["sl"], account=account)
+            p = position(t["market"], t["entry"], t["sl"], exit_mode=exit_mode, account=account)
         except (KeyError, ValueError):
             continue  # paire croisée sans cours de conversion : non comptée
         checked += 1

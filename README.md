@@ -40,7 +40,7 @@ La planification interne de GitHub (minutes 07, 22, 37, 52) reste active en seco
 ### Images (`app/charts.py`)
 Les images montrent ce que le bot a déjà calculé, sans rien changer à l'analyse. Elles sont dessinées avec matplotlib, sur fond sombre, heures de Madagascar :
 - **Rapport horaire** : un panneau H1 par marché (environ 5 derniers jours). On y voit les bougies, les EMA 20/50/200, les supports (S) et résistances (R), le FVG le plus proche, et la zone du plan d'entrée avec son invalidation et ses objectifs. Le titre donne le biais et la direction par unité de temps.
-- **Signal d'entrée** : bougies M15 clôturées au moment du signal (24 dernières heures), avec la zone d'entrée, l'entrée, le SL, le TP1 et le TP2. Un bandeau indique le risque pour le compte de 20 $, ou « HORS BUDGET – NE PAS TRADER AVEC LE CAPITAL ACTUEL ».
+- **Signal d'entrée** : bougies M15 clôturées au moment du signal (24 dernières heures), avec la zone d'entrée, l'entrée, le SL, le TP1 et le TP2. Un bandeau indique le risque pour le compte de référence (200 $), ou « HORS BUDGET – NE PAS TRADER AVEC LE CAPITAL ACTUEL ».
 
 Si une image ne peut pas être générée, le message texte part quand même (avertissement `::warning::` dans GitHub Actions). Le test discret ICT / SMC n'envoie aucune image.
 
@@ -169,15 +169,15 @@ Exemple : SL à 13 pips sur l'EUR/USD → 0.01 lot perd 1,30 $ ; 0.05 lot perd 6
 
 **Avec un petit compte (moins de 5 000 $), ne prends pas les signaux sur l'or** : un seul stop peut coûter une grosse part du compte, ou tout le compte. Chaque signal indique le capital minimal conseillé pour ce trade : en dessous, laisse passer le trade.
 
-### Risque réel dans chaque signal (compte de référence de 20 $)
-Chaque signal commence par un bloc **RISQUE RÉEL**, calculé par `app/risk.py` pour le compte de `ACCOUNT` (`app/config.py`, 20 $ par défaut) :
+### Risque réel dans chaque signal (compte de référence de 200 $)
+Chaque signal commence par un bloc **RISQUE RÉEL**, calculé par `app/risk.py` pour le compte de `ACCOUNT` (`app/config.py`, 200 $ depuis le 11/12/2026, 20 $ avant) :
 - distance du SL, plus le spread estimé ;
 - lot à utiliser (risque visé 1 %, au pas de 0.01) et perte en $ et en % si le SL est touché ;
 - capital nécessaire pour ne risquer que 2 % ou 1 % au plus petit lot.
 
-Le risque compte le spread et le glissement estimés (`SPREAD`, `SLIPPAGE`). Avec la sortie partielle, le plus petit trade est 2 × 0.01 lot. Si ce plus petit trade risque plus de 2 % du capital (0,40 $ pour 20 $), le signal porte en tête **« HORS BUDGET – NE PAS TRADER AVEC LE CAPITAL ACTUEL »** : il reste affiché pour l'observation et l'apprentissage. Ce calcul ne change ni la détection ni les niveaux des signaux. Le stop n'est jamais rapproché pour entrer dans le budget.
+Le risque compte le spread et le glissement estimés (`SPREAD`, `SLIPPAGE`). Avec la sortie partielle, le plus petit trade est 2 × 0.01 lot. Si ce plus petit trade risque plus de 2 % du capital (4 $ pour 200 $), le signal porte en tête **« HORS BUDGET – NE PAS TRADER AVEC LE CAPITAL ACTUEL »** : il reste affiché pour l'observation et l'apprentissage. Ce calcul ne change ni la détection ni les niveaux des signaux. Le stop n'est jamais rapproché pour entrer dans le budget.
 
-Exemple réel : le signal or du 04/12/2026 (SL à 144,86 $) aurait coûté 290,62 $ au plus petit lot, soit 1 453 % d'un compte de 20 $. Il faudrait environ 14 500 $ pour ne risquer que 2 %.
+Exemple réel : le signal or du 04/12/2026 (SL à 144,86 $) aurait coûté 290,62 $ au plus petit lot, soit 1 453 % d'un compte de 20 $ et 145 % d'un compte de 200 $. Il faudrait environ 14 500 $ pour ne risquer que 2 %.
 
 Les résultats sont suivis en R (1 R = la distance au stop) et en pips. Le bilan du dashboard est donc le même quel que soit le lot de chacun.
 
@@ -266,9 +266,9 @@ Trois skills du dépôt [tradermonty/claude-trading-skills](https://github.com/t
 Non retenues : la majorité des skills vise les actions américaines et demande FMP, FINVIZ ou Alpaca. Le journal (`trader-memory-core`, `pre-trade-discipline-gate`, `drawdown-circuit-breaker`) suppose des thèses sur actions ; `app/risk.py` couvre déjà les garde-fous du compte.
 
 ### Bilan de qualité (`python -m app.backtest_review`)
-Passe le résultat de `docs/data/backtest.json` au script de `backtest-expert`. Les R sont convertis en % du compte au risque de `ACCOUNT["risk_pct"]` (1 %), et le drawdown est la plus forte baisse de la somme des R. Le bilan ajoute ce que la skill ne voit pas : la part des trades prenables avec le compte de 20 $ au lot minimum. Le workflow **Weekly backtest** l'enregistre dans `backtest.json` (clé `quality`). `--live` fait le même bilan sur les signaux réels clôturés.
+Passe le résultat de `docs/data/backtest.json` au script de `backtest-expert`. Les R sont convertis en % du compte au risque de `ACCOUNT["risk_pct"]` (1 %), et le drawdown est la plus forte baisse de la somme des R. Le bilan ajoute ce que la skill ne voit pas : la part des trades prenables avec le compte de référence (`ACCOUNT`) au plus petit lot des signaux (2 × 0.01 lot avec la sortie partielle). Le workflow **Weekly backtest** l'enregistre dans `backtest.json` (clé `quality`). `--live` fait le même bilan sur les signaux réels clôturés.
 
-Résultat au 11/12/2026 (backtest de 180 jours) : **VALIDATION_REQUIRED**, note 56/100. Le blocage vient de la durée : la skill exige 5 ans d'historique, et Deriv n'en fournit qu'un. Elle signale aussi 10 réglages choisis par backtest (risque de sur-optimisation). **0 trade sur 107** tenait dans 2 % de risque d'un compte de 20 $ au lot minimum. Les signaux réels (2 trades) sont trop peu nombreux pour être jugés.
+Résultat au 11/12/2026 (backtest de 180 jours) : **VALIDATION_REQUIRED**, note 56/100. Le blocage vient de la durée : la skill exige 5 ans d'historique, et Deriv n'en fournit qu'un. Elle signale aussi 10 réglages choisis par backtest (risque de sur-optimisation). Avec 2 × 0.01 lot : **0 trade sur 107** tenait dans 2 % de risque d'un compte de 20 $ ; avec 200 $ (4 $ de risque), **9 sur 107**, tous sur l'EUR/USD (+9,8 R), et **aucun sur l'or** (risque médian d'environ 100 $). Les signaux réels (2 trades) sont trop peu nombreux pour être jugés.
 
 Le bilan ne change aucune règle de signal ni le test discret ICT/SMC.
 
@@ -276,7 +276,7 @@ Le bilan ne change aucune règle de signal ni le test discret ICT/SMC.
 
 Moteur de détection à règles chiffrées (`app/smc.py`), trois stratégies indépendantes (`app/smc_strategies.py` : Trend Following, Liquidity Reversal, Breakout / Retest), score sur 100 et calcul du risque réel au lot minimum Deriv (`app/risk.py`). Les règles exactes sont écrites en tête de ces fichiers. **Ni Telegram ni le dashboard ne l'utilisent** : il tourne en test discret (voir plus bas) et ne sera branché que si les résultats le justifient.
 
-Risque : pour chaque setup, risque à 0.01 lot = 0.01 × contrat × (distance entrée–stop + spread + glissement). Au-delà de 2 % du capital de référence (20 $, soit 0,40 $), le setup est marqué « HORS BUDGET – NE PAS TRADER AVEC LE CAPITAL ACTUEL », avec le capital nécessaire pour 1 % et 2 %. Le stop n'est jamais rapproché pour entrer dans le budget.
+Risque : pour chaque setup, risque à 0.01 lot = 0.01 × contrat × (distance entrée–stop + spread + glissement). Au-delà de 2 % du capital de référence (`ACCOUNT`, 200 $ soit 4 $ ; 20 $ soit 0,40 $ au début du test), le setup est marqué « HORS BUDGET – NE PAS TRADER AVEC LE CAPITAL ACTUEL », avec le capital nécessaire pour 1 % et 2 %. Le stop n'est jamais rapproché pour entrer dans le budget.
 
 ### Backtest du 09/12/2026 (`python -m app.backtest_smc`)
 Or + EUR/USD, 10/05 → 09/12/2026 (limite de l'historique M5 Deriv), passage toutes les 15 minutes, bougies clôturées uniquement, entrée 5 min après le passage, spread 0,35 $ / 1,2 pip et glissement 0,10 $ / 0,2 pip, une seule position à la fois, 2 pertes par jour au plus. Seuil de score et mode de sortie choisis sur l'in-sample seulement (seuil +20, stop à l'entrée au TP1 puis TP2). Pas de filtre d'annonces (pas d'historique).
@@ -298,7 +298,7 @@ Le moteur ICT / SMC tourne à chaque passage du bot, **après** l'ancien bot et 
 - marché, session, stratégie, sens ;
 - entrée théorique (prix au passage + spread + glissement), SL, TP1, TP2 et la liquidité visée ;
 - score détaillé, confirmations, justification et invalidation ;
-- risque au lot minimum, capital nécessaire, et si le trade tient dans les 20 $ ;
+- risque au lot minimum et capital nécessaire. Le rapport recalcule si chaque trade tient dans le budget du capital actuel (`ACCOUNT`) à partir de ce risque, pour juger tout le test avec le même capital ;
 - conditions de marché (ATR M15 et H1, structure par unité de temps, biais de l'ancien bot, annonce proche) ;
 - résultat et R obtenus pour trois sorties.
 
@@ -311,7 +311,7 @@ Protocole fixé avant la collecte, recopié dans le fichier (`protocol`) :
 
 Une erreur dans ce test est journalisée (`::warning::` dans GitHub Actions) et n'empêche jamais l'ancien bot de fonctionner.
 
-Rapport final (ou intermédiaire) : `python -m app.shadow_report --out rapport.md`. Il compare l'ancien bot (signaux réels de `docs/data/signals.json`) et le moteur ICT / SMC sur la même période : réussite, Profit Factor, expectancy en R, drawdown maximal, nombre de trades, par instrument, stratégie et session, et résultat pour un compte de 20 $. Sous 30 trades clôturés d'un côté, le rapport le signale : pas de conclusion statistique possible.
+Rapport final (ou intermédiaire) : `python -m app.shadow_report --out rapport.md`. Il compare l'ancien bot (signaux réels de `docs/data/signals.json`) et le moteur ICT / SMC sur la même période : réussite, Profit Factor, expectancy en R, drawdown maximal, nombre de trades, par instrument, stratégie et session, et résultat pour le compte de référence. Sous 30 trades clôturés d'un côté, le rapport le signale : pas de conclusion statistique possible.
 
 ### Correctif du suivi des signaux (09/12/2026)
 Une fois le TP1 atteint, le passage suivant relisait les bougies depuis l'entrée, y compris celles d'avant le TP1. Un passage au prix d'entrée *avant* le TP1 clôturait alors le trade à tort en « retour à l'entrée ». Seules les bougies qui suivent le TP1 comptent désormais. Le backtest n'était pas touché (chaque trade y est suivi en un seul appel). Les résultats déjà enregistrés en direct ne sont pas recalculés.
