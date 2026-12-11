@@ -32,4 +32,6 @@ def test_budget_share_counts_min_lot_risk():
     # Or : stop de 0,10 $ → ~0,55 $ de risque à 0,01 lot (spread compris) ; stop de 10 $ → ~10,5 $.
     trades = [{"market": "XAUUSD", "entry": 4000, "sl": 3999.9},
               {"market": "XAUUSD", "entry": 4000, "sl": 3990}]
-    assert br.budget_share(trades, account={"capital": 30.0}) == {"checked": 2, "tradable": 1}
+    assert br.budget_share(trades, account={"capital": 30.0}, exit_mode="tp2") == {"checked": 2, "tradable": 1}
+    # Sortie partielle : 2 x 0.01 lot, donc 1,10 $ pour le premier trade, hors budget.
+    assert br.budget_share(trades, account={"capital": 30.0}, exit_mode="partial") == {"checked": 2, "tradable": 0}

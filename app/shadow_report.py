@@ -15,6 +15,7 @@ from pathlib import Path
 
 from . import smc
 from .backtest import summarize
+from .config import ACCOUNT
 from .shadow import EXITS, REFERENCE_EXIT, SHADOW
 
 SIGNALS = Path("docs/data/signals.json")
@@ -24,6 +25,17 @@ SESSIONS = ("overlap", "london", "newyork", "asia", "off")
 MIN_TRADES = 30          # en dessous, le rapport le dit : pas de conclusion possible
 
 
+def budget_usd():
+    """Risque maximal au lot minimum pour le compte actuel (ACCOUNT)."""
+    return ACCOUNT["capital"] * ACCOUNT["max_risk_pct"] / 100
+
+
+def fits(risk_usd):
+    """Le trade tient-il dans le budget du compte actuel ? Recalculé à partir du risque
+    enregistré, pour que tout le test soit jugé avec le même capital."""
+    return risk_usd is not None and risk_usd <= budget_usd() + 1e-9
+
+
 def old_bot_trades(signals, start, end):
     out = []
     for s in signals:
@@ -31,7 +43,7 @@ def old_bot_trades(signals, start, end):
             continue
         out.append({"r": s["result_r"], "status": s["status"], "market": s["market"],
                     "engine": "ancien", "session": smc.session_name(s["created_epoch"]),
-                    "tradable_20usd": bool((s.get("risk_check") or {}).get("tradable"))})
+                    "tradable": fits((s.get("risk_check") or {}).get("risk_at_min_lot_usd"))})
     return out
 
 
@@ -44,7 +56,7 @@ def smc_trades(state, exit_mode=REFERENCE_EXIT, threshold="base"):
             continue
         out.append({"r": t["result_r"], "status": t["status"], "market": rec["market"],
                     "engine": rec["engine"], "session": rec["session"],
-                    "tradable_20usd": rec["tradable_20usd"],
+                    "tradable": fits(rec["risk_at_min_lot_usd"]),
                     "usd_min_lot": t["result_r"] * rec["risk_at_min_lot_usd"]})
     return out
 
@@ -96,11 +108,11 @@ def build(state, signals, now=None):
                                    for who, tr in (("Ancien bot", old), ("ICT / SMC", new)) for k in SESSIONS])
     lines += table("ICT / SMC selon la sortie (seuil de base)",
                    [(mode, smc_trades(state, mode)) for mode in EXITS])
-    t20 = [t for t in new if t["tradable_20usd"]]
-    lines += ["### Compte de 20 $", "",
-              f"- ICT / SMC : {len(t20)} trades sur {len(new)} sous 0,40 $ de risque au lot minimum, "
-              f"résultat {sum(t['usd_min_lot'] for t in t20):+.2f} $ au lot minimum.",
-              f"- Ancien bot : {sum(1 for t in old if t['tradable_20usd'])} signaux sur {len(old)} dans le budget.",
+    ok = [t for t in new if t["tradable"]]
+    lines += [f"### Compte de {ACCOUNT['capital']:g} $", "",
+              f"- ICT / SMC : {len(ok)} trades sur {len(new)} sous {budget_usd():.2f} $ de risque au lot minimum "
+              f"({ACCOUNT['max_risk_pct']:g} %), résultat {sum(t['usd_min_lot'] for t in ok):+.2f} $ au lot minimum.",
+              f"- Ancien bot : {sum(1 for t in old if t['tradable'])} signaux sur {len(old)} dans le budget.",
               "", "_Règles ICT / SMC figées pendant le test (voir `protocol` dans data/smc_shadow.json). "
               "Toute modification devra être validée sur de nouvelles données._"]
     return "\n".join(lines)

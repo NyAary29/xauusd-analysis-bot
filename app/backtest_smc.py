@@ -274,7 +274,8 @@ def main():
     for k, s in out["together"]["by_session"].items():
         print(line(k, s))
     t20 = out["together"]["all"].get("tradable_20usd")
-    print(f"\nTrades tradables avec 20 $ (risque à 0.01 lot <= 0,40 $) : {t20}")
+    print(f"\nTrades tradables avec {ACCOUNT['capital']:g} $ (risque au lot minimum <= "
+          f"{ACCOUNT['capital'] * ACCOUNT['max_risk_pct'] / 100:.2f} $) : {t20}")
 
     # 3) Ancien bot, mêmes périodes.
     if not args.no_old:
@@ -289,7 +290,7 @@ def main():
                 t["engine"] = "ancien"
                 pip_val = ALL_MARKETS[k]["contract"]
                 t["risk_min_usd"] = round(0.02 * pip_val * t["risk"], 2)   # sortie partielle : 2 x 0.01
-                t["tradable_20"] = t["risk_min_usd"] <= 0.40
+                t["tradable_20"] = t["risk_min_usd"] <= ACCOUNT["capital"] * ACCOUNT["max_risk_pct"] / 100 + 1e-9
             old += trades
         out["old_bot"] = full_report(old, splits)
         for part in ("in-sample", "validation", "out-of-sample"):
