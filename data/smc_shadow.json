@@ -93,7 +93,7 @@
   }
  },
  "duplicates_skipped": 0,
- "runs": 229,
+ "runs": 230,
  "setups": [
   {
    "id": "XAUUSD-trend-1796893293",
@@ -221,6 +221,133 @@
      "closed_epoch": 1796894100,
      "closed_at": "2026-12-10T09:15:00+00:00",
      "status_label": "Stop loss touché"
+    }
+   }
+  },
+  {
+   "id": "XAUUSD-trend-1797004004",
+   "market": "XAUUSD",
+   "session": "overlap",
+   "engine": "trend",
+   "type": "Trend Following",
+   "side": "SELL",
+   "direction": -1,
+   "created_epoch": 1797004004,
+   "created_at": "2026-12-11T15:46:44+00:00",
+   "price_at_signal": 3696.31,
+   "entry": 3695.86,
+   "sl": 3713.2098594473396,
+   "tp1": 3664.4875646606592,
+   "tp2": 3654.753245618992,
+   "rr1": 1.81,
+   "rr2": 2.37,
+   "tp1_target": "PDL",
+   "tp2_target": "creux M15",
+   "zone": [
+    3698.74,
+    3712.04
+   ],
+   "score": 80,
+   "score_detail": {
+    "structure": 20,
+    "liquidity": 7,
+    "displacement": 10,
+    "order_block": 0,
+    "fvg": 10,
+    "premium_discount": 10,
+    "price_action": 8,
+    "mtf": 5,
+    "session": 10
+   },
+   "min_score": 60,
+   "confirmations": [
+    "Tendance H1 baissière (CHoCH)",
+    "H4 aligné",
+    "FVG M15 3698.7 – 3712 retesté",
+    "Displacement à l'origine de la zone",
+    "Premium H1 (55% du range)",
+    "bougie de rejet baissière M5"
+   ],
+   "justification": "Tendance de structure H1 baissière. Le prix corrige vers le premium du range H1 et revient pour la première fois sur un FVG M15 (3698.7 – 3712). Confirmation M5 : bougie de rejet baissière M5. Continuation attendue vers la liquidité en dessous.",
+   "invalidation": "Clôture M15 au-dessus de 3713.2 (au-delà de l'invalidation structurelle 3712)",
+   "risk_at_min_lot_usd": 17.35,
+   "risk_at_min_lot_pct": 8.7,
+   "capital_needed_2pct": 867.0,
+   "tradable_20usd": false,
+   "spread_estimate": 0.35,
+   "slippage_estimate": 0.1,
+   "conditions": {
+    "atr_m15": 11.69859447339701,
+    "atr_h1": 23.623510006138723,
+    "structure": {
+     "D1": "▼",
+     "H4": "▼",
+     "H1": "▼",
+     "M15": "▼",
+     "M5": "▼"
+    },
+    "old_bot_bias": "Baissier modéré",
+    "old_bot_score": -41,
+    "news_near": null
+   },
+   "max_hours": 24,
+   "status": "actif",
+   "result_r": null,
+   "closed_at": null,
+   "outcomes": {
+    "tp2": {
+     "direction": -1,
+     "created_epoch": 1797004004,
+     "status": "actif",
+     "sl": 3713.2098594473396,
+     "tp1": 3664.4875646606592,
+     "tp2": 3654.753245618992,
+     "entry": 3695.86,
+     "risk": 17.34985944733944,
+     "rr1": 1.808224178101441,
+     "rr2": 2.36928457580743,
+     "exit": "tp2",
+     "max_hours": 24,
+     "pip": null,
+     "result_r": null,
+     "closed_epoch": null,
+     "closed_at": null
+    },
+    "partial": {
+     "direction": -1,
+     "created_epoch": 1797004004,
+     "status": "actif",
+     "sl": 3713.2098594473396,
+     "tp1": 3664.4875646606592,
+     "tp2": 3654.753245618992,
+     "entry": 3695.86,
+     "risk": 17.34985944733944,
+     "rr1": 1.808224178101441,
+     "rr2": 2.36928457580743,
+     "exit": "partial",
+     "max_hours": 24,
+     "pip": null,
+     "result_r": null,
+     "closed_epoch": null,
+     "closed_at": null
+    },
+    "tp1": {
+     "direction": -1,
+     "created_epoch": 1797004004,
+     "status": "actif",
+     "sl": 3713.2098594473396,
+     "tp1": 3664.4875646606592,
+     "tp2": 3654.753245618992,
+     "entry": 3695.86,
+     "risk": 17.34985944733944,
+     "rr1": 1.808224178101441,
+     "rr2": 2.36928457580743,
+     "exit": "tp1",
+     "max_hours": 24,
+     "pip": null,
+     "result_r": null,
+     "closed_epoch": null,
+     "closed_at": null
     }
    }
   }
