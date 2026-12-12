@@ -93,7 +93,7 @@
   }
  },
  "duplicates_skipped": 1,
- "runs": 334,
+ "runs": 335,
  "setups": [
   {
    "id": "XAUUSD-trend-1796893293",
@@ -551,14 +551,14 @@
     "news_near": null
    },
    "max_hours": 24,
-   "status": "actif",
-   "result_r": null,
-   "closed_at": null,
+   "status": "timeout",
+   "result_r": -0.26,
+   "closed_at": "2026-12-12T17:31:33+00:00",
    "outcomes": {
     "tp2": {
      "direction": -1,
      "created_epoch": 1797009399,
-     "status": "actif",
+     "status": "timeout",
      "sl": 3730.1886004165667,
      "tp1": 3691.5651530639266,
      "tp2": 3683.9716744373145,
@@ -569,14 +569,15 @@
      "exit": "tp2",
      "max_hours": 24,
      "pip": null,
-     "result_r": null,
-     "closed_epoch": null,
-     "closed_at": null
+     "result_r": -0.26,
+     "closed_epoch": 1797096693,
+     "closed_at": "2026-12-12T17:31:33+00:00",
+     "status_label": "Clôturé après le délai maximal"
     },
     "partial": {
      "direction": -1,
      "created_epoch": 1797009399,
-     "status": "actif",
+     "status": "timeout",
      "sl": 3730.1886004165667,
      "tp1": 3691.5651530639266,
      "tp2": 3683.9716744373145,
@@ -587,14 +588,15 @@
      "exit": "partial",
      "max_hours": 24,
      "pip": null,
-     "result_r": null,
-     "closed_epoch": null,
-     "closed_at": null
+     "result_r": -0.26,
+     "closed_epoch": 1797096693,
+     "closed_at": "2026-12-12T17:31:33+00:00",
+     "status_label": "Clôturé après le délai maximal"
     },
     "tp1": {
      "direction": -1,
      "created_epoch": 1797009399,
-     "status": "actif",
+     "status": "timeout",
      "sl": 3730.1886004165667,
      "tp1": 3691.5651530639266,
      "tp2": 3683.9716744373145,
@@ -605,9 +607,10 @@
      "exit": "tp1",
      "max_hours": 24,
      "pip": null,
-     "result_r": null,
-     "closed_epoch": null,
-     "closed_at": null
+     "result_r": -0.26,
+     "closed_epoch": 1797096693,
+     "closed_at": "2026-12-12T17:31:33+00:00",
+     "status_label": "Clôturé après le délai maximal"
     }
    }
   },
