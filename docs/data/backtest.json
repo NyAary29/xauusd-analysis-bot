@@ -1,15 +1,23 @@
 {
- "created_at": "2026-12-04T05:59:56.444957+00:00",
+ "created_at": "2026-12-12T22:41:55.678018+00:00",
  "days": 180,
  "delay_min": 10,
  "spread": {
   "XAUUSD": 0.35,
-  "EURUSD": 0.00012
+  "EURUSD": 0.00012,
+  "GBPUSD": 0.00016,
+  "USDJPY": 0.016,
+  "GBPJPY": 0.03,
+  "EURJPY": 0.022,
+  "AUDUSD": 0.00015,
+  "USDCAD": 0.0002,
+  "USDCHF": 0.00018
  },
  "variant": "actuelle",
  "rules": {
   "min_strength": 2,
   "confirmation": "strict_m15",
+  "confirmation_strong": null,
   "zone_lookback": 4,
   "min_rr": 1.5,
   "sl_atr_min": 0.75,
@@ -17,51 +25,87 @@
   "tp2_rr": 3.0,
   "sessions": null,
   "min_adx_h1": 0,
-  "cooldown_min": 120
+  "cooldown_min": 120,
+  "max_hours": 72,
+  "reversal_enabled": false,
+  "reversal_min_m15": 50,
+  "reversal_min_h1": 20,
+  "range_enabled": false,
+  "range_max_adx_h1": 20,
+  "range_max_adx_h4": 25,
+  "range_lookback_h1": 48,
+  "range_min_atr": 1.5,
+  "range_max_atr": 8.0,
+  "range_band": 0.2,
+  "range_min_rr": 1.0,
+  "max_sl_atr": null,
+  "max_losses_per_day": 2,
+  "scalp_enabled": false,
+  "scalp_markets": null,
+  "scalp_min_m15": 40,
+  "scalp_min_m5": 15,
+  "scalp_min_h1": 0,
+  "scalp_sl_atr_min": 1.0,
+  "scalp_tp1_rr": 1.5,
+  "scalp_tp2_rr": 2.5,
+  "scalp_min_rr": 1.2,
+  "scalp_max_hours": 8,
+  "scalp_fixed_sl": null,
+  "scalp_fixed_tp": null,
+  "breakout_enabled": false,
+  "breakout_lookback": 24,
+  "breakout_min_body": 0.5,
+  "breakout_min_h4": 15,
+  "breakout_max_ext": 1.0,
+  "breakout_tp1_rr": 2.0,
+  "breakout_tp2_rr": 3.0,
+  "breakout_min_rr": 1.5,
+  "require_h4": false,
+  "exit": "partial"
  },
  "all": {
   "trades": 107,
-  "win_rate": 51,
-  "total_r": 30.5,
-  "expectancy_r": 0.29,
-  "profit_factor": 1.67,
+  "win_rate": 50,
+  "total_r": 24.4,
+  "expectancy_r": 0.23,
+  "profit_factor": 1.51,
   "max_drawdown_r": 9.1,
   "worst_losing_streak": 5,
   "by_status": {
-   "timeout": 49,
-   "sl": 40,
-   "tp2": 14,
+   "timeout": 48,
+   "sl": 42,
+   "tp2": 13,
    "be": 4
   }
  },
  "markets": {
   "XAUUSD": {
-   "trades": 50,
-   "win_rate": 54,
-   "total_r": 13.2,
-   "expectancy_r": 0.26,
-   "profit_factor": 1.62,
+   "trades": 51,
+   "win_rate": 51,
+   "total_r": 10.7,
+   "expectancy_r": 0.21,
+   "profit_factor": 1.48,
    "max_drawdown_r": 4.8,
-   "worst_losing_streak": 3,
+   "worst_losing_streak": 4,
    "by_status": {
     "timeout": 21,
-    "sl": 19,
+    "sl": 20,
     "tp2": 7,
     "be": 3
    }
   },
   "EURUSD": {
-   "trades": 57,
-   "win_rate": 49,
-   "total_r": 17.3,
-   "expectancy_r": 0.3,
-   "profit_factor": 1.71,
+   "trades": 56,
+   "win_rate": 48,
+   "total_r": 13.7,
+   "expectancy_r": 0.24,
+   "profit_factor": 1.54,
    "max_drawdown_r": 9.1,
    "worst_losing_streak": 5,
    "by_status": {
-    "timeout": 28,
-    "sl": 21,
-    "tp2": 7,
+    "timeout": 27,
+    "sl": 22,
+    "tp2": 6,
     "be": 1
    }
   }
@@ -70,55 +114,8 @@
   {
    "market": "XAUUSD",
    "side": "VENTE",
-   "time": "2026-06-08T02:22:00+00:00",
-   "hour": 2,
-   "entry": 4309.4,
-   "sl": 4482.71,
-   "tp1": 4035.62,
-   "tp2": 3886.59,
-   "rr1": 1.58,
-   "status": "timeout",
-   "r": 1.47,
-   "risk": 173.31,
-   "bias": "Baissier fort",
-   "confirmation": "bougie M15 de rejet baissière (mèche dans la zone)"
-  },
-  {
-   "market": "XAUUSD",
-   "side": "VENTE",
-   "time": "2026-06-11T04:37:00+00:00",
-   "hour": 4,
-   "entry": 4083.19,
-   "sl": 4195.48,
-   "tp1": 3870.67,
-   "tp2": 3762.39,
-   "rr1": 1.89,
-   "status": "sl",
-   "r": -1.0,
-   "risk": 112.29,
-   "bias": "Baissier modéré",
-   "confirmation": "bougie M15 de rejet baissière (mèche dans la zone)"
-  },
-  {
-   "market": "XAUUSD",
-   "side": "VENTE",
-   "time": "2026-06-12T13:07:00+00:00",
-   "hour": 13,
-   "entry": 4202.29,
-   "sl": 4235.63,
-   "tp1": 4118.06,
-   "tp2": 4102.92,
-   "rr1": 2.53,
-   "status": "sl",
-   "r": -1.0,
-   "risk": 33.34,
-   "bias": "Baissier modéré",
-   "confirmation": "bougie M15 de rejet baissière (mèche dans la zone)"
-  },
-  {
-   "market": "XAUUSD",
-   "side": "VENTE",
    "time": "2026-06-17T21:07:00+00:00",
+   "epoch": 1781730420,
    "hour": 21,
    "entry": 4255.74,
    "sl": 4390.13,
@@ -129,12 +126,14 @@
    "r": 0.74,
    "risk": 134.39,
    "bias": "Baissier fort",
-   "confirmation": "bougie M15 englobante baissière"
+   "confirmation": "bougie M15 englobante baissière",
+   "kind": "tendance"
   },
   {
    "market": "XAUUSD",
    "side": "VENTE",
    "time": "2026-06-22T08:22:00+00:00",
+   "epoch": 1782116520,
    "hour": 8,
    "entry": 4190.98,
    "sl": 4225.53,
@@ -145,44 +144,50 @@
    "r": 1.92,
    "risk": 34.55,
    "bias": "Baissier modéré",
-   "confirmation": "bougie M15 de rejet baissière (mèche dans la zone)"
+   "confirmation": "bougie M15 de rejet baissière (mèche dans la zone)",
+   "kind": "tendance"
   },
   {
    "market": "XAUUSD",
    "side": "VENTE",
    "time": "2026-06-23T23:07:00+00:00",
+   "epoch": 1782256020,
    "hour": 23,
    "entry": 4099.9,
-   "sl": 4149.7,
+   "sl": 4149.74,
    "tp1": 4024.03,
-   "tp2": 3990.08,
+   "tp2": 3989.95,
    "rr1": 1.52,
    "status": "tp2",
    "r": 1.86,
-   "risk": 49.8,
+   "risk": 49.84,
    "bias": "Baissier fort",
-   "confirmation": "bougie M15 de rejet baissière (mèche dans la zone)"
+   "confirmation": "bougie M15 de rejet baissière (mèche dans la zone)",
+   "kind": "tendance"
   },
   {
    "market": "XAUUSD",
    "side": "VENTE",
    "time": "2026-06-24T18:52:00+00:00",
+   "epoch": 1782327120,
    "hour": 18,
    "entry": 3982.47,
-   "sl": 4105.69,
-   "tp1": 3781.65,
-   "tp2": 3673.64,
+   "sl": 4105.7,
+   "tp1": 3781.64,
+   "tp2": 3673.61,
    "rr1": 1.63,
    "status": "timeout",
    "r": -0.8,
-   "risk": 123.22,
+   "risk": 123.23,
    "bias": "Baissier fort",
-   "confirmation": "bougie M15 englobante baissière"
+   "confirmation": "bougie M15 englobante baissière",
+   "kind": "tendance"
   },
   {
    "market": "XAUUSD",
    "side": "VENTE",
    "time": "2026-06-29T10:52:00+00:00",
+   "epoch": 1782730320,
    "hour": 10,
    "entry": 4036.03,
    "sl": 4081.26,
@@ -193,28 +198,32 @@
    "r": 0.85,
    "risk": 45.23,
    "bias": "Baissier fort",
-   "confirmation": "bougie M15 de rejet baissière (mèche dans la zone)"
+   "confirmation": "bougie M15 de rejet baissière (mèche dans la zone)",
+   "kind": "tendance"
   },
   {
    "market": "XAUUSD",
    "side": "VENTE",
    "time": "2026-06-30T19:37:00+00:00",
+   "epoch": 1782848220,
    "hour": 19,
    "entry": 4020.28,
-   "sl": 4068.8,
-   "tp1": 3943.1,
-   "tp2": 3901.21,
+   "sl": 4068.74,
+   "tp1": 3943.22,
+   "tp2": 3901.39,
    "rr1": 1.59,
    "status": "sl",
    "r": -1.0,
-   "risk": 48.52,
+   "risk": 48.46,
    "bias": "Baissier modéré",
-   "confirmation": "bougie M15 de rejet baissière (mèche dans la zone)"
+   "confirmation": "bougie M15 de rejet baissière (mèche dans la zone)",
+   "kind": "tendance"
   },
   {
    "market": "XAUUSD",
    "side": "VENTE",
    "time": "2026-07-08T09:52:00+00:00",
+   "epoch": 1783504320,
    "hour": 9,
    "entry": 4046.98,
    "sl": 4139.78,
@@ -225,12 +234,14 @@
    "r": -0.78,
    "risk": 92.8,
    "bias": "Baissier fort",
-   "confirmation": "bougie M15 englobante baissière"
+   "confirmation": "bougie M15 englobante baissière",
+   "kind": "tendance"
   },
   {
    "market": "XAUUSD",
    "side": "VENTE",
    "time": "2026-07-13T02:37:00+00:00",
+   "epoch": 1783910220,
    "hour": 2,
    "entry": 4069.18,
    "sl": 4120.68,
@@ -241,12 +252,14 @@
    "r": 0.79,
    "risk": 51.5,
    "bias": "Baissier modéré",
-   "confirmation": "bougie M15 de rejet baissière (mèche dans la zone)"
+   "confirmation": "bougie M15 de rejet baissière (mèche dans la zone)",
+   "kind": "tendance"
   },
   {
    "market": "XAUUSD",
    "side": "VENTE",
    "time": "2026-07-15T05:37:00+00:00",
+   "epoch": 1784093820,
    "hour": 5,
    "entry": 4028.87,
    "sl": 4066.44,
@@ -257,12 +270,14 @@
    "r": -1.0,
    "risk": 37.57,
    "bias": "Baissier fort",
-   "confirmation": "bougie M15 de rejet baissière (mèche dans la zone)"
+   "confirmation": "bougie M15 de rejet baissière (mèche dans la zone)",
+   "kind": "tendance"
   },
   {
    "market": "XAUUSD",
    "side": "VENTE",
    "time": "2026-07-15T15:22:00+00:00",
+   "epoch": 1784128920,
    "hour": 15,
    "entry": 4048.14,
    "sl": 4066.64,
@@ -273,12 +288,14 @@
    "r": -1.0,
    "risk": 18.5,
    "bias": "Baissier modéré",
-   "confirmation": "bougie M15 englobante baissière"
+   "confirmation": "bougie M15 englobante baissière",
+   "kind": "tendance"
   },
   {
    "market": "XAUUSD",
    "side": "VENTE",
    "time": "2026-07-16T02:52:00+00:00",
+   "epoch": 1784170320,
    "hour": 2,
    "entry": 4030.46,
    "sl": 4084.87,
@@ -289,12 +306,14 @@
    "r": 0.26,
    "risk": 54.41,
    "bias": "Baissier modéré",
-   "confirmation": "bougie M15 englobante baissière"
+   "confirmation": "bougie M15 englobante baissière",
+   "kind": "tendance"
   },
   {
    "market": "XAUUSD",
    "side": "VENTE",
    "time": "2026-07-23T18:07:00+00:00",
+   "epoch": 1784830020,
    "hour": 18,
    "entry": 4042.81,
    "sl": 4145.73,
@@ -305,12 +324,14 @@
    "r": -0.1,
    "risk": 102.92,
    "bias": "Baissier fort",
-   "confirmation": "bougie M15 de rejet baissière (mèche dans la zone)"
+   "confirmation": "bougie M15 de rejet baissière (mèche dans la zone)",
+   "kind": "tendance"
   },
   {
    "market": "XAUUSD",
    "side": "VENTE",
    "time": "2026-07-28T02:07:00+00:00",
+   "epoch": 1785204420,
    "hour": 2,
    "entry": 4047.69,
    "sl": 4097.68,
@@ -321,12 +342,14 @@
    "r": -1.0,
    "risk": 49.99,
    "bias": "Baissier fort",
-   "confirmation": "bougie M15 englobante baissière"
+   "confirmation": "bougie M15 englobante baissière",
+   "kind": "tendance"
   },
   {
    "market": "XAUUSD",
    "side": "VENTE",
    "time": "2026-08-03T01:52:00+00:00",
+   "epoch": 1785721920,
    "hour": 1,
    "entry": 4059.29,
    "sl": 4092.13,
@@ -337,12 +360,14 @@
    "r": -1.0,
    "risk": 32.84,
    "bias": "Baissier modéré",
-   "confirmation": "bougie M15 englobante baissière"
+   "confirmation": "bougie M15 englobante baissière",
+   "kind": "tendance"
   },
   {
    "market": "XAUUSD",
    "side": "ACHAT",
    "time": "2026-08-05T04:22:00+00:00",
+   "epoch": 1785903720,
    "hour": 4,
    "entry": 4137.97,
    "sl": 4060.89,
@@ -353,12 +378,14 @@
    "r": 2.8,
    "risk": 77.08,
    "bias": "Haussier fort",
-   "confirmation": "bougie M15 englobante haussière"
+   "confirmation": "bougie M15 englobante haussière",
+   "kind": "tendance"
   },
   {
    "market": "XAUUSD",
    "side": "ACHAT",
    "time": "2026-08-10T00:22:00+00:00",
+   "epoch": 1786321320,
    "hour": 0,
    "entry": 4336.69,
    "sl": 4302.42,
@@ -369,12 +396,14 @@
    "r": 3.16,
    "risk": 34.27,
    "bias": "Haussier fort",
-   "confirmation": "bougie M15 englobante haussière"
+   "confirmation": "bougie M15 englobante haussière",
+   "kind": "tendance"
   },
   {
    "market": "XAUUSD",
    "side": "ACHAT",
    "time": "2026-08-17T02:37:00+00:00",
+   "epoch": 1786934220,
    "hour": 2,
    "entry": 4391.96,
    "sl": 4306.29,
@@ -385,12 +414,14 @@
    "r": 1.14,
    "risk": 85.67,
    "bias": "Haussier fort",
-   "confirmation": "bougie M15 de rejet haussière (mèche dans la zone)"
+   "confirmation": "bougie M15 de rejet haussière (mèche dans la zone)",
+   "kind": "tendance"
   },
   {
    "market": "XAUUSD",
    "side": "ACHAT",
    "time": "2026-08-20T06:07:00+00:00",
+   "epoch": 1787206020,
    "hour": 6,
    "entry": 4494.02,
    "sl": 4443.24,
@@ -401,12 +432,14 @@
    "r": 1.96,
    "risk": 50.78,
    "bias": "Haussier modéré",
-   "confirmation": "bougie M15 de rejet haussière (mèche dans la zone)"
+   "confirmation": "bougie M15 de rejet haussière (mèche dans la zone)",
+   "kind": "tendance"
   },
   {
    "market": "XAUUSD",
    "side": "ACHAT",
    "time": "2026-08-24T00:22:00+00:00",
+   "epoch": 1787530920,
    "hour": 0,
    "entry": 4603.3,
    "sl": 4558.13,
@@ -417,12 +450,14 @@
    "r": 0.22,
    "risk": 45.17,
    "bias": "Haussier fort",
-   "confirmation": "bougie M15 englobante haussière"
+   "confirmation": "bougie M15 englobante haussière",
+   "kind": "tendance"
   },
   {
    "market": "XAUUSD",
    "side": "VENTE",
    "time": "2026-09-01T09:07:00+00:00",
+   "epoch": 1788253620,
    "hour": 9,
    "entry": 4376.06,
    "sl": 4467.41,
@@ -433,12 +468,14 @@
    "r": -1.0,
    "risk": 91.35,
    "bias": "Baissier modéré",
-   "confirmation": "bougie M15 de rejet baissière (mèche dans la zone)"
+   "confirmation": "bougie M15 de rejet baissière (mèche dans la zone)",
+   "kind": "tendance"
   },
   {
    "market": "XAUUSD",
    "side": "ACHAT",
    "time": "2026-09-03T17:22:00+00:00",
+   "epoch": 1788456120,
    "hour": 17,
    "entry": 4492.21,
    "sl": 4413.16,
@@ -449,12 +486,14 @@
    "r": -1.0,
    "risk": 79.05,
    "bias": "Haussier modéré",
-   "confirmation": "bougie M15 de rejet haussière (mèche dans la zone)"
+   "confirmation": "bougie M15 de rejet haussière (mèche dans la zone)",
+   "kind": "tendance"
   },
   {
    "market": "XAUUSD",
    "side": "VENTE",
    "time": "2026-09-08T08:07:00+00:00",
+   "epoch": 1788854820,
    "hour": 8,
    "entry": 4393.37,
    "sl": 4447.91,
@@ -465,12 +504,14 @@
    "r": 0.85,
    "risk": 54.54,
    "bias": "Baissier modéré",
-   "confirmation": "bougie M15 de rejet baissière (mèche dans la zone)"
+   "confirmation": "bougie M15 de rejet baissière (mèche dans la zone)",
+   "kind": "tendance"
   },
   {
    "market": "XAUUSD",
    "side": "VENTE",
    "time": "2026-09-11T20:22:00+00:00",
+   "epoch": 1789158120,
    "hour": 20,
    "entry": 4347.4,
    "sl": 4408.55,
@@ -481,12 +522,14 @@
    "r": 0.78,
    "risk": 61.15,
    "bias": "Baissier modéré",
-   "confirmation": "bougie M15 de rejet baissière (mèche dans la zone)"
+   "confirmation": "bougie M15 de rejet baissière (mèche dans la zone)",
+   "kind": "tendance"
   },
   {
    "market": "XAUUSD",
    "side": "VENTE",
    "time": "2026-09-15T07:22:00+00:00",
+   "epoch": 1789456920,
    "hour": 7,
    "entry": 4290.17,
    "sl": 4322.23,
@@ -497,12 +540,14 @@
    "r": -1.0,
    "risk": 32.06,
    "bias": "Baissier fort",
-   "confirmation": "bougie M15 englobante baissière"
+   "confirmation": "bougie M15 englobante baissière",
+   "kind": "tendance"
   },
   {
    "market": "XAUUSD",
    "side": "VENTE",
    "time": "2026-09-17T04:37:00+00:00",
+   "epoch": 1789619820,
    "hour": 4,
    "entry": 4296.9,
    "sl": 4373.05,
@@ -513,12 +558,14 @@
    "r": -1.0,
    "risk": 76.15,
    "bias": "Baissier modéré",
-   "confirmation": "bougie M15 de rejet baissière (mèche dans la zone)"
+   "confirmation": "bougie M15 de rejet baissière (mèche dans la zone)",
+   "kind": "tendance"
   },
   {
    "market": "XAUUSD",
    "side": "VENTE",
    "time": "2026-09-21T17:07:00+00:00",
+   "epoch": 1790010420,
    "hour": 17,
    "entry": 4341.89,
    "sl": 4379.91,
@@ -529,12 +576,14 @@
    "r": 1.94,
    "risk": 38.02,
    "bias": "Baissier modéré",
-   "confirmation": "bougie M15 de rejet baissière (mèche dans la zone)"
+   "confirmation": "bougie M15 de rejet baissière (mèche dans la zone)",
+   "kind": "tendance"
   },
   {
    "market": "XAUUSD",
    "side": "VENTE",
    "time": "2026-09-24T16:52:00+00:00",
+   "epoch": 1790268720,
    "hour": 16,
    "entry": 4271.71,
    "sl": 4308.13,
@@ -545,12 +594,14 @@
    "r": -1.0,
    "risk": 36.42,
    "bias": "Baissier modéré",
-   "confirmation": "bougie M15 de rejet baissière (mèche dans la zone)"
+   "confirmation": "bougie M15 de rejet baissière (mèche dans la zone)",
+   "kind": "tendance"
   },
   {
    "market": "XAUUSD",
    "side": "VENTE",
    "time": "2026-09-28T03:37:00+00:00",
+   "epoch": 1790566620,
    "hour": 3,
    "entry": 4195.72,
    "sl": 4306.12,
@@ -561,12 +612,14 @@
    "r": 0.2,
    "risk": 110.4,
    "bias": "Baissier fort",
-   "confirmation": "bougie M15 englobante baissière"
+   "confirmation": "bougie M15 englobante baissière",
+   "kind": "tendance"
   },
   {
    "market": "XAUUSD",
    "side": "VENTE",
    "time": "2026-10-02T02:52:00+00:00",
+   "epoch": 1790909520,
    "hour": 2,
    "entry": 4172.72,
    "sl": 4190.76,
@@ -577,12 +630,14 @@
    "r": -1.0,
    "risk": 18.04,
    "bias": "Baissier modéré",
-   "confirmation": "bougie M15 de rejet baissière (mèche dans la zone)"
+   "confirmation": "bougie M15 de rejet baissière (mèche dans la zone)",
+   "kind": "tendance"
   },
   {
    "market": "XAUUSD",
    "side": "VENTE",
    "time": "2026-10-02T17:22:00+00:00",
+   "epoch": 1790961720,
    "hour": 17,
    "entry": 4138.82,
    "sl": 4231.81,
@@ -593,12 +648,14 @@
    "r": 0.1,
    "risk": 92.99,
    "bias": "Baissier fort",
-   "confirmation": "bougie M15 de rejet baissière (mèche dans la zone)"
+   "confirmation": "bougie M15 de rejet baissière (mèche dans la zone)",
+   "kind": "tendance"
   },
   {
    "market": "XAUUSD",
    "side": "VENTE",
    "time": "2026-10-05T23:22:00+00:00",
+   "epoch": 1791242520,
    "hour": 23,
    "entry": 4139.56,
    "sl": 4174.55,
@@ -609,12 +666,14 @@
    "r": -1.0,
    "risk": 34.99,
    "bias": "Baissier modéré",
-   "confirmation": "bougie M15 de rejet baissière (mèche dans la zone)"
+   "confirmation": "bougie M15 de rejet baissière (mèche dans la zone)",
+   "kind": "tendance"
   },
   {
    "market": "XAUUSD",
    "side": "VENTE",
    "time": "2026-10-07T04:07:00+00:00",
+   "epoch": 1791346020,
    "hour": 4,
    "entry": 4141.11,
    "sl": 4187.97,
@@ -625,12 +684,14 @@
    "r": 0.76,
    "risk": 46.86,
    "bias": "Baissier fort",
-   "confirmation": "bougie M15 de rejet baissière (mèche dans la zone)"
+   "confirmation": "bougie M15 de rejet baissière (mèche dans la zone)",
+   "kind": "tendance"
   },
   {
    "market": "XAUUSD",
    "side": "VENTE",
    "time": "2026-10-08T08:37:00+00:00",
+   "epoch": 1791448620,
    "hour": 8,
    "entry": 4126.01,
    "sl": 4147.45,
@@ -641,28 +702,32 @@
    "r": -1.0,
    "risk": 21.44,
    "bias": "Baissier modéré",
-   "confirmation": "bougie M15 de rejet baissière (mèche dans la zone)"
+   "confirmation": "bougie M15 de rejet baissière (mèche dans la zone)",
+   "kind": "tendance"
   },
   {
    "market": "XAUUSD",
    "side": "VENTE",
    "time": "2026-10-12T08:52:00+00:00",
+   "epoch": 1791795120,
    "hour": 8,
    "entry": 4176.26,
    "sl": 4220.91,
-   "tp1": 4094.11,
-   "tp2": 4051.84,
-   "rr1": 1.84,
+   "tp1": 4095.65,
+   "tp2": 4053.9,
+   "rr1": 1.81,
    "status": "timeout",
-   "r": 1.16,
+   "r": 1.14,
    "risk": 44.65,
    "bias": "Baissier modéré",
-   "confirmation": "bougie M15 de rejet baissière (mèche dans la zone)"
+   "confirmation": "bougie M15 de rejet baissière (mèche dans la zone)",
+   "kind": "tendance"
   },
   {
    "market": "XAUUSD",
    "side": "VENTE",
    "time": "2026-10-19T19:52:00+00:00",
+   "epoch": 1792439520,
    "hour": 19,
    "entry": 4139.94,
    "sl": 4193.96,
@@ -673,12 +738,14 @@
    "r": 1.89,
    "risk": 54.02,
    "bias": "Baissier fort",
-   "confirmation": "bougie M15 de rejet baissière (mèche dans la zone)"
+   "confirmation": "bougie M15 de rejet baissière (mèche dans la zone)",
+   "kind": "tendance"
   },
   {
    "market": "XAUUSD",
    "side": "VENTE",
    "time": "2026-10-22T23:07:00+00:00",
+   "epoch": 1792710420,
    "hour": 23,
    "entry": 4027.85,
    "sl": 4149.25,
@@ -689,12 +756,14 @@
    "r": 0.24,
    "risk": 121.4,
    "bias": "Baissier fort",
-   "confirmation": "bougie M15 englobante baissière"
+   "confirmation": "bougie M15 englobante baissière",
+   "kind": "tendance"
   },
   {
    "market": "XAUUSD",
    "side": "VENTE",
    "time": "2026-10-26T16:07:00+00:00",
+   "epoch": 1793030820,
    "hour": 16,
    "entry": 4019.19,
    "sl": 4031.31,
@@ -705,12 +774,14 @@
    "r": -1.0,
    "risk": 12.12,
    "bias": "Baissier modéré",
-   "confirmation": "bougie M15 englobante baissière"
+   "confirmation": "bougie M15 englobante baissière",
+   "kind": "tendance"
   },
   {
    "market": "XAUUSD",
    "side": "VENTE",
    "time": "2026-10-28T05:37:00+00:00",
+   "epoch": 1793165820,
    "hour": 5,
    "entry": 4035.19,
    "sl": 4073.87,
@@ -721,12 +792,14 @@
    "r": -1.0,
    "risk": 38.68,
    "bias": "Baissier modéré",
-   "confirmation": "bougie M15 englobante baissière"
+   "confirmation": "bougie M15 englobante baissière",
+   "kind": "tendance"
   },
   {
    "market": "XAUUSD",
    "side": "VENTE",
    "time": "2026-10-29T07:22:00+00:00",
+   "epoch": 1793258520,
    "hour": 7,
    "entry": 4029.44,
    "sl": 4087.37,
@@ -737,12 +810,14 @@
    "r": 1.94,
    "risk": 57.93,
    "bias": "Baissier modéré",
-   "confirmation": "bougie M15 de rejet baissière (mèche dans la zone)"
+   "confirmation": "bougie M15 de rejet baissière (mèche dans la zone)",
+   "kind": "tendance"
   },
   {
    "market": "XAUUSD",
    "side": "VENTE",
    "time": "2026-10-30T16:52:00+00:00",
+   "epoch": 1793379120,
    "hour": 16,
    "entry": 3894.2,
    "sl": 4038.34,
@@ -753,12 +828,14 @@
    "r": -0.51,
    "risk": 144.14,
    "bias": "Baissier fort",
-   "confirmation": "bougie M15 englobante baissière"
+   "confirmation": "bougie M15 englobante baissière",
+   "kind": "tendance"
   },
   {
    "market": "XAUUSD",
    "side": "VENTE",
    "time": "2026-11-02T19:07:00+00:00",
+   "epoch": 1793646420,
    "hour": 19,
    "entry": 3950.58,
    "sl": 3981.34,
@@ -769,12 +846,14 @@
    "r": -1.0,
    "risk": 30.76,
    "bias": "Baissier modéré",
-   "confirmation": "bougie M15 de rejet baissière (mèche dans la zone)"
+   "confirmation": "bougie M15 de rejet baissière (mèche dans la zone)",
+   "kind": "tendance"
   },
   {
    "market": "XAUUSD",
    "side": "ACHAT",
    "time": "2026-11-10T01:22:00+00:00",
+   "epoch": 1794273720,
    "hour": 1,
    "entry": 4131.66,
    "sl": 4095.72,
@@ -785,12 +864,14 @@
    "r": -1.0,
    "risk": 35.94,
    "bias": "Haussier modéré",
-   "confirmation": "bougie M15 englobante haussière"
+   "confirmation": "bougie M15 englobante haussière",
+   "kind": "tendance"
   },
   {
    "market": "XAUUSD",
    "side": "VENTE",
    "time": "2026-11-10T16:52:00+00:00",
+   "epoch": 1794329520,
    "hour": 16,
    "entry": 4022.42,
    "sl": 4153.71,
@@ -801,12 +882,14 @@
    "r": 1.09,
    "risk": 131.29,
    "bias": "Baissier modéré",
-   "confirmation": "bougie M15 de rejet baissière (mèche dans la zone)"
+   "confirmation": "bougie M15 de rejet baissière (mèche dans la zone)",
+   "kind": "tendance"
   },
   {
    "market": "XAUUSD",
    "side": "VENTE",
    "time": "2026-11-13T19:22:00+00:00",
+   "epoch": 1794597720,
    "hour": 19,
    "entry": 3876.65,
    "sl": 3910.87,
@@ -817,12 +900,14 @@
    "r": 0.37,
    "risk": 34.22,
    "bias": "Baissier fort",
-   "confirmation": "bougie M15 englobante baissière"
+   "confirmation": "bougie M15 englobante baissière",
+   "kind": "tendance"
   },
   {
    "market": "XAUUSD",
    "side": "VENTE",
    "time": "2026-11-17T11:07:00+00:00",
+   "epoch": 1794913620,
    "hour": 11,
    "entry": 3858.16,
    "sl": 3890.86,
@@ -833,12 +918,14 @@
    "r": 2.13,
    "risk": 32.7,
    "bias": "Baissier fort",
-   "confirmation": "bougie M15 englobante baissière"
+   "confirmation": "bougie M15 englobante baissière",
+   "kind": "tendance"
   },
   {
    "market": "XAUUSD",
    "side": "VENTE",
    "time": "2026-11-18T09:22:00+00:00",
+   "epoch": 1794993720,
    "hour": 9,
    "entry": 3780.26,
    "sl": 3895.69,
@@ -849,12 +936,14 @@
    "r": 2.19,
    "risk": 115.43,
    "bias": "Baissier fort",
-   "confirmation": "bougie M15 de rejet baissière (mèche dans la zone)"
+   "confirmation": "bougie M15 de rejet baissière (mèche dans la zone)",
+   "kind": "tendance"
   },
   {
    "market": "XAUUSD",
    "side": "VENTE",
    "time": "2026-11-23T07:37:00+00:00",
+   "epoch": 1795419420,
    "hour": 7,
    "entry": 3624.55,
    "sl": 3695.74,
@@ -865,76 +954,104 @@
    "r": 1.61,
    "risk": 71.19,
    "bias": "Baissier modéré",
-   "confirmation": "bougie M15 de rejet baissière (mèche dans la zone)"
+   "confirmation": "bougie M15 de rejet baissière (mèche dans la zone)",
+   "kind": "tendance"
   },
   {
-   "market": "EURUSD",
+   "market": "XAUUSD",
    "side": "VENTE",
-   "time": "2026-06-08T04:52:00+00:00",
-   "hour": 4,
-   "entry": 1.1534,
-   "sl": 1.16483,
-   "tp1": 1.13275,
-   "tp2": 1.12206,
-   "rr1": 1.81,
-   "status": "timeout",
-   "r": -0.12,
-   "risk": 0.01143,
-   "bias": "Baissier fort",
-   "confirmation": "bougie M15 englobante baissière"
-  },
-  {
-   "market": "EURUSD",
-   "side": "VENTE",
-   "time": "2026-06-11T09:37:00+00:00",
-   "hour": 9,
-   "entry": 1.15336,
-   "sl": 1.15593,
-   "tp1": 1.14892,
-   "tp2": 1.14658,
-   "rr1": 1.73,
+   "time": "2026-12-01T21:37:00+00:00",
+   "epoch": 1796161020,
+   "hour": 21,
+   "entry": 3605.76,
+   "sl": 3683.0,
+   "tp1": 3459.59,
+   "tp2": 3385.11,
+   "rr1": 1.89,
    "status": "sl",
    "r": -1.0,
-   "risk": 0.00257,
-   "bias": "Baissier fort",
-   "confirmation": "bougie M15 de rejet baissière (mèche dans la zone)"
-  },
-  {
-   "market": "EURUSD",
-   "side": "VENTE",
-   "time": "2026-06-15T21:37:00+00:00",
-   "hour": 21,
-   "entry": 1.15936,
-   "sl": 1.16237,
-   "tp1": 1.15287,
-   "tp2": 1.14971,
-   "rr1": 2.16,
-   "status": "tp2",
-   "r": 2.69,
-   "risk": 0.00301,
+   "risk": 77.24,
    "bias": "Baissier modéré",
-   "confirmation": "bougie M15 englobante baissière"
+   "confirmation": "bougie M15 de rejet baissière (mèche dans la zone)",
+   "kind": "tendance"
+  },
+  {
+   "market": "XAUUSD",
+   "side": "VENTE",
+   "time": "2026-12-04T13:07:00+00:00",
+   "epoch": 1796389620,
+   "hour": 13,
+   "entry": 3638.83,
+   "sl": 3759.87,
+   "tp1": 3440.5,
+   "tp2": 3334.04,
+   "rr1": 1.64,
+   "status": "sl",
+   "r": -1.0,
+   "risk": 121.04,
+   "bias": "Baissier modéré",
+   "confirmation": "bougie M15 de rejet baissière (mèche dans la zone)",
+   "kind": "tendance"
+  },
+  {
+   "market": "XAUUSD",
+   "side": "ACHAT",
+   "time": "2026-12-04T19:52:00+00:00",
+   "epoch": 1796413920,
+   "hour": 19,
+   "entry": 3787.69,
+   "sl": 3624.24,
+   "tp1": 4045.42,
+   "tp2": 4185.82,
+   "rr1": 1.58,
+   "status": "timeout",
+   "r": -0.08,
+   "risk": 163.45,
+   "bias": "Haussier modéré",
+   "confirmation": "bougie M15 englobante haussière",
+   "kind": "tendance"
+  },
+  {
+   "market": "XAUUSD",
+   "side": "ACHAT",
+   "time": "2026-12-07T23:37:00+00:00",
+   "epoch": 1796686620,
+   "hour": 23,
+   "entry": 3779.17,
+   "sl": 3741.97,
+   "tp1": 3871.33,
+   "tp2": 3914.46,
+   "rr1": 2.48,
+   "status": "sl",
+   "r": -1.0,
+   "risk": 37.2,
+   "bias": "Haussier modéré",
+   "confirmation": "bougie M15 de rejet haussière (mèche dans la zone)",
+   "kind": "tendance"
   },
   {
    "market": "EURUSD",
    "side": "VENTE",
-   "time": "2026-06-17T22:37:00+00:00",
-   "hour": 22,
-   "entry": 1.15026,
-   "sl": 1.16212,
-   "tp1": 1.13198,
-   "tp2": 1.12193,
-   "rr1": 1.54,
+   "time": "2026-06-17T20:22:00+00:00",
+   "epoch": 1781727720,
+   "hour": 20,
+   "entry": 1.15007,
+   "sl": 1.16213,
+   "tp1": 1.12615,
+   "tp2": 1.11416,
+   "rr1": 1.98,
    "status": "timeout",
-   "r": 0.24,
-   "risk": 0.01186,
+   "r": 0.22,
+   "risk": 0.01206,
    "bias": "Baissier fort",
-   "confirmation": "bougie M15 de rejet baissière (mèche dans la zone)"
+   "confirmation": "bougie M15 de rejet baissière (mèche dans la zone)",
+   "kind": "tendance"
   },
   {
    "market": "EURUSD",
    "side": "VENTE",
    "time": "2026-06-22T02:22:00+00:00",
+   "epoch": 1782094920,
    "hour": 2,
    "entry": 1.14653,
    "sl": 1.14842,
@@ -945,28 +1062,32 @@
    "r": 2.89,
    "risk": 0.00189,
    "bias": "Baissier fort",
-   "confirmation": "bougie M15 de rejet baissière (mèche dans la zone)"
+   "confirmation": "bougie M15 de rejet baissière (mèche dans la zone)",
+   "kind": "tendance"
   },
   {
    "market": "EURUSD",
    "side": "VENTE",
    "time": "2026-06-23T13:22:00+00:00",
+   "epoch": 1782220920,
    "hour": 13,
    "entry": 1.13956,
    "sl": 1.14422,
-   "tp1": 1.13001,
-   "tp2": 1.12527,
+   "tp1": 1.13,
+   "tp2": 1.12525,
    "rr1": 2.05,
    "status": "timeout",
    "r": -0.59,
    "risk": 0.00466,
    "bias": "Baissier fort",
-   "confirmation": "bougie M15 englobante baissière"
+   "confirmation": "bougie M15 englobante baissière",
+   "kind": "tendance"
   },
   {
    "market": "EURUSD",
    "side": "VENTE",
    "time": "2026-06-26T19:37:00+00:00",
+   "epoch": 1782502620,
    "hour": 19,
    "entry": 1.13839,
    "sl": 1.14384,
@@ -977,28 +1098,32 @@
    "r": -0.78,
    "risk": 0.00545,
    "bias": "Baissier modéré",
-   "confirmation": "bougie M15 englobante baissière"
+   "confirmation": "bougie M15 englobante baissière",
+   "kind": "tendance"
   },
   {
    "market": "EURUSD",
    "side": "VENTE",
    "time": "2026-06-30T03:52:00+00:00",
+   "epoch": 1782791520,
    "hour": 3,
    "entry": 1.13973,
-   "sl": 1.14333,
-   "tp1": 1.13363,
-   "tp2": 1.13039,
+   "sl": 1.14332,
+   "tp1": 1.13365,
+   "tp2": 1.13043,
    "rr1": 1.69,
    "status": "sl",
    "r": -1.0,
-   "risk": 0.0036,
+   "risk": 0.00359,
    "bias": "Baissier modéré",
-   "confirmation": "bougie M15 de rejet baissière (mèche dans la zone)"
+   "confirmation": "bougie M15 de rejet baissière (mèche dans la zone)",
+   "kind": "tendance"
   },
   {
    "market": "EURUSD",
    "side": "VENTE",
    "time": "2026-07-02T02:52:00+00:00",
+   "epoch": 1782960720,
    "hour": 2,
    "entry": 1.13803,
    "sl": 1.14146,
@@ -1009,12 +1134,14 @@
    "r": -1.0,
    "risk": 0.00343,
    "bias": "Baissier modéré",
-   "confirmation": "bougie M15 de rejet baissière (mèche dans la zone)"
+   "confirmation": "bougie M15 de rejet baissière (mèche dans la zone)",
+   "kind": "tendance"
   },
   {
    "market": "EURUSD",
    "side": "VENTE",
    "time": "2026-07-03T00:22:00+00:00",
+   "epoch": 1783038120,
    "hour": 0,
    "entry": 1.14199,
    "sl": 1.14765,
@@ -1025,12 +1152,14 @@
    "r": -0.33,
    "risk": 0.00566,
    "bias": "Baissier modéré",
-   "confirmation": "bougie M15 de rejet baissière (mèche dans la zone)"
+   "confirmation": "bougie M15 de rejet baissière (mèche dans la zone)",
+   "kind": "tendance"
   },
   {
    "market": "EURUSD",
    "side": "VENTE",
    "time": "2026-07-06T02:37:00+00:00",
+   "epoch": 1783305420,
    "hour": 2,
    "entry": 1.14299,
    "sl": 1.14649,
@@ -1041,12 +1170,14 @@
    "r": 0.08,
    "risk": 0.0035,
    "bias": "Baissier modéré",
-   "confirmation": "bougie M15 de rejet baissière (mèche dans la zone)"
+   "confirmation": "bougie M15 de rejet baissière (mèche dans la zone)",
+   "kind": "tendance"
   },
   {
    "market": "EURUSD",
    "side": "VENTE",
    "time": "2026-07-13T05:37:00+00:00",
+   "epoch": 1783921020,
    "hour": 5,
    "entry": 1.14019,
    "sl": 1.14443,
@@ -1057,12 +1188,14 @@
    "r": -1.0,
    "risk": 0.00424,
    "bias": "Baissier modéré",
-   "confirmation": "bougie M15 englobante baissière"
+   "confirmation": "bougie M15 englobante baissière",
+   "kind": "tendance"
   },
   {
    "market": "EURUSD",
    "side": "VENTE",
    "time": "2026-07-13T17:22:00+00:00",
+   "epoch": 1783963320,
    "hour": 17,
    "entry": 1.13867,
    "sl": 1.14498,
@@ -1073,12 +1206,14 @@
    "r": -1.0,
    "risk": 0.00631,
    "bias": "Baissier fort",
-   "confirmation": "bougie M15 de rejet baissière (mèche dans la zone)"
+   "confirmation": "bougie M15 de rejet baissière (mèche dans la zone)",
+   "kind": "tendance"
   },
   {
    "market": "EURUSD",
    "side": "VENTE",
    "time": "2026-07-20T01:22:00+00:00",
+   "epoch": 1784510520,
    "hour": 1,
    "entry": 1.14335,
    "sl": 1.1447,
@@ -1089,12 +1224,14 @@
    "r": -1.0,
    "risk": 0.00135,
    "bias": "Baissier modéré",
-   "confirmation": "bougie M15 de rejet baissière (mèche dans la zone)"
+   "confirmation": "bougie M15 de rejet baissière (mèche dans la zone)",
+   "kind": "tendance"
   },
   {
    "market": "EURUSD",
    "side": "VENTE",
    "time": "2026-07-21T18:52:00+00:00",
+   "epoch": 1784659920,
    "hour": 18,
    "entry": 1.14011,
    "sl": 1.14309,
@@ -1105,12 +1242,14 @@
    "r": -1.0,
    "risk": 0.00298,
    "bias": "Baissier fort",
-   "confirmation": "bougie M15 englobante baissière"
+   "confirmation": "bougie M15 englobante baissière",
+   "kind": "tendance"
   },
   {
    "market": "EURUSD",
    "side": "VENTE",
    "time": "2026-07-23T14:52:00+00:00",
+   "epoch": 1784818320,
    "hour": 14,
    "entry": 1.13729,
    "sl": 1.14388,
@@ -1121,12 +1260,14 @@
    "r": 0.04,
    "risk": 0.00659,
    "bias": "Baissier fort",
-   "confirmation": "bougie M15 de rejet baissière (mèche dans la zone)"
+   "confirmation": "bougie M15 de rejet baissière (mèche dans la zone)",
+   "kind": "tendance"
   },
   {
    "market": "EURUSD",
    "side": "VENTE",
    "time": "2026-07-27T14:37:00+00:00",
+   "epoch": 1785163020,
    "hour": 14,
    "entry": 1.13722,
    "sl": 1.14214,
@@ -1137,12 +1278,14 @@
    "r": -1.0,
    "risk": 0.00492,
    "bias": "Baissier fort",
-   "confirmation": "bougie M15 englobante baissière"
+   "confirmation": "bougie M15 englobante baissière",
+   "kind": "tendance"
   },
   {
    "market": "EURUSD",
    "side": "ACHAT",
    "time": "2026-07-30T00:52:00+00:00",
+   "epoch": 1785372720,
    "hour": 0,
    "entry": 1.14606,
    "sl": 1.13705,
@@ -1153,12 +1296,14 @@
    "r": 0.88,
    "risk": 0.00901,
    "bias": "Haussier modéré",
-   "confirmation": "bougie M15 de rejet haussière (mèche dans la zone)"
+   "confirmation": "bougie M15 de rejet haussière (mèche dans la zone)",
+   "kind": "tendance"
   },
   {
    "market": "EURUSD",
    "side": "ACHAT",
    "time": "2026-08-03T00:37:00+00:00",
+   "epoch": 1785717420,
    "hour": 0,
    "entry": 1.15483,
    "sl": 1.14503,
@@ -1169,12 +1314,14 @@
    "r": 0.09,
    "risk": 0.0098,
    "bias": "Haussier fort",
-   "confirmation": "bougie M15 englobante haussière"
+   "confirmation": "bougie M15 englobante haussière",
+   "kind": "tendance"
   },
   {
    "market": "EURUSD",
    "side": "ACHAT",
    "time": "2026-08-07T19:37:00+00:00",
+   "epoch": 1786131420,
    "hour": 19,
    "entry": 1.15669,
    "sl": 1.15148,
@@ -1185,12 +1332,14 @@
    "r": -0.46,
    "risk": 0.00521,
    "bias": "Haussier fort",
-   "confirmation": "bougie M15 englobante haussière"
+   "confirmation": "bougie M15 englobante haussière",
+   "kind": "tendance"
   },
   {
    "market": "EURUSD",
    "side": "VENTE",
    "time": "2026-08-13T02:22:00+00:00",
+   "epoch": 1786587720,
    "hour": 2,
    "entry": 1.15197,
    "sl": 1.15651,
@@ -1201,12 +1350,14 @@
    "r": -1.0,
    "risk": 0.00454,
    "bias": "Baissier modéré",
-   "confirmation": "bougie M15 de rejet baissière (mèche dans la zone)"
+   "confirmation": "bougie M15 de rejet baissière (mèche dans la zone)",
+   "kind": "tendance"
   },
   {
    "market": "EURUSD",
    "side": "ACHAT",
    "time": "2026-08-14T13:37:00+00:00",
+   "epoch": 1786714620,
    "hour": 13,
    "entry": 1.15836,
    "sl": 1.15221,
@@ -1217,12 +1368,14 @@
    "r": 0.14,
    "risk": 0.00615,
    "bias": "Haussier fort",
-   "confirmation": "bougie M15 englobante haussière"
+   "confirmation": "bougie M15 englobante haussière",
+   "kind": "tendance"
   },
   {
    "market": "EURUSD",
    "side": "ACHAT",
    "time": "2026-08-17T16:07:00+00:00",
+   "epoch": 1786982820,
    "hour": 16,
    "entry": 1.15904,
    "sl": 1.15602,
@@ -1233,12 +1386,14 @@
    "r": 3.52,
    "risk": 0.00302,
    "bias": "Haussier modéré",
-   "confirmation": "bougie M15 englobante haussière"
+   "confirmation": "bougie M15 englobante haussière",
+   "kind": "tendance"
   },
   {
    "market": "EURUSD",
    "side": "ACHAT",
    "time": "2026-08-20T20:07:00+00:00",
+   "epoch": 1787256420,
    "hour": 20,
    "entry": 1.16779,
    "sl": 1.16651,
@@ -1249,12 +1404,14 @@
    "r": 1.27,
    "risk": 0.00128,
    "bias": "Haussier fort",
-   "confirmation": "bougie M15 englobante haussière"
+   "confirmation": "bougie M15 englobante haussière",
+   "kind": "tendance"
   },
   {
    "market": "EURUSD",
    "side": "ACHAT",
    "time": "2026-08-21T18:22:00+00:00",
+   "epoch": 1787336520,
    "hour": 18,
    "entry": 1.16832,
    "sl": 1.16659,
@@ -1265,12 +1422,14 @@
    "r": -1.0,
    "risk": 0.00173,
    "bias": "Haussier fort",
-   "confirmation": "bougie M15 englobante haussière"
+   "confirmation": "bougie M15 englobante haussière",
+   "kind": "tendance"
   },
   {
    "market": "EURUSD",
    "side": "ACHAT",
    "time": "2026-08-25T20:22:00+00:00",
+   "epoch": 1787689320,
    "hour": 20,
    "entry": 1.16765,
    "sl": 1.1649,
@@ -1281,12 +1440,14 @@
    "r": -1.0,
    "risk": 0.00275,
    "bias": "Haussier fort",
-   "confirmation": "bougie M15 de rejet haussière (mèche dans la zone)"
+   "confirmation": "bougie M15 de rejet haussière (mèche dans la zone)",
+   "kind": "tendance"
   },
   {
    "market": "EURUSD",
    "side": "VENTE",
    "time": "2026-08-31T00:37:00+00:00",
+   "epoch": 1788136620,
    "hour": 0,
    "entry": 1.15903,
    "sl": 1.16611,
@@ -1297,12 +1458,14 @@
    "r": 0.01,
    "risk": 0.00708,
    "bias": "Baissier modéré",
-   "confirmation": "bougie M15 englobante baissière"
+   "confirmation": "bougie M15 englobante baissière",
+   "kind": "tendance"
   },
   {
    "market": "EURUSD",
    "side": "ACHAT",
    "time": "2026-09-03T15:37:00+00:00",
+   "epoch": 1788449820,
    "hour": 15,
    "entry": 1.16196,
    "sl": 1.15949,
@@ -1313,12 +1476,14 @@
    "r": -1.0,
    "risk": 0.00247,
    "bias": "Haussier modéré",
-   "confirmation": "bougie M15 de rejet haussière (mèche dans la zone)"
+   "confirmation": "bougie M15 de rejet haussière (mèche dans la zone)",
+   "kind": "tendance"
   },
   {
    "market": "EURUSD",
    "side": "ACHAT",
    "time": "2026-09-07T12:52:00+00:00",
+   "epoch": 1788785520,
    "hour": 12,
    "entry": 1.16262,
    "sl": 1.1605,
@@ -1329,12 +1494,14 @@
    "r": -1.0,
    "risk": 0.00212,
    "bias": "Haussier modéré",
-   "confirmation": "bougie M15 de rejet haussière (mèche dans la zone)"
+   "confirmation": "bougie M15 de rejet haussière (mèche dans la zone)",
+   "kind": "tendance"
   },
   {
    "market": "EURUSD",
    "side": "VENTE",
    "time": "2026-09-11T04:52:00+00:00",
+   "epoch": 1789102320,
    "hour": 4,
    "entry": 1.1605,
    "sl": 1.16339,
@@ -1345,12 +1512,14 @@
    "r": 1.39,
    "risk": 0.00289,
    "bias": "Baissier modéré",
-   "confirmation": "bougie M15 englobante baissière"
+   "confirmation": "bougie M15 englobante baissière",
+   "kind": "tendance"
   },
   {
    "market": "EURUSD",
    "side": "VENTE",
    "time": "2026-09-14T07:07:00+00:00",
+   "epoch": 1789369620,
    "hour": 7,
    "entry": 1.15551,
    "sl": 1.16183,
@@ -1361,12 +1530,14 @@
    "r": 1.2,
    "risk": 0.00632,
    "bias": "Baissier fort",
-   "confirmation": "bougie M15 englobante baissière"
+   "confirmation": "bougie M15 englobante baissière",
+   "kind": "tendance"
   },
   {
    "market": "EURUSD",
    "side": "VENTE",
    "time": "2026-09-17T15:07:00+00:00",
+   "epoch": 1789657620,
    "hour": 15,
    "entry": 1.14836,
    "sl": 1.15021,
@@ -1377,12 +1548,14 @@
    "r": -0.12,
    "risk": 0.00185,
    "bias": "Baissier modéré",
-   "confirmation": "bougie M15 englobante baissière"
+   "confirmation": "bougie M15 englobante baissière",
+   "kind": "tendance"
   },
   {
    "market": "EURUSD",
    "side": "VENTE",
    "time": "2026-09-21T03:37:00+00:00",
+   "epoch": 1789961820,
    "hour": 3,
    "entry": 1.14751,
    "sl": 1.1493,
@@ -1393,12 +1566,14 @@
    "r": -1.0,
    "risk": 0.00179,
    "bias": "Baissier fort",
-   "confirmation": "bougie M15 de rejet baissière (mèche dans la zone)"
+   "confirmation": "bougie M15 de rejet baissière (mèche dans la zone)",
+   "kind": "tendance"
   },
   {
    "market": "EURUSD",
    "side": "VENTE",
    "time": "2026-09-21T16:07:00+00:00",
+   "epoch": 1790006820,
    "hour": 16,
    "entry": 1.14705,
    "sl": 1.14982,
@@ -1409,12 +1584,14 @@
    "r": 3.29,
    "risk": 0.00277,
    "bias": "Baissier fort",
-   "confirmation": "bougie M15 de rejet baissière (mèche dans la zone)"
+   "confirmation": "bougie M15 de rejet baissière (mèche dans la zone)",
+   "kind": "tendance"
   },
   {
    "market": "EURUSD",
    "side": "VENTE",
    "time": "2026-09-24T14:37:00+00:00",
+   "epoch": 1790260620,
    "hour": 14,
    "entry": 1.13746,
    "sl": 1.1403,
@@ -1425,12 +1602,14 @@
    "r": -1.0,
    "risk": 0.00284,
    "bias": "Baissier fort",
-   "confirmation": "bougie M15 englobante baissière"
+   "confirmation": "bougie M15 englobante baissière",
+   "kind": "tendance"
   },
   {
    "market": "EURUSD",
    "side": "VENTE",
    "time": "2026-09-25T15:52:00+00:00",
+   "epoch": 1790351520,
    "hour": 15,
    "entry": 1.1407,
    "sl": 1.14129,
@@ -1441,12 +1620,14 @@
    "r": 6.86,
    "risk": 0.00059,
    "bias": "Baissier modéré",
-   "confirmation": "bougie M15 de rejet baissière (mèche dans la zone)"
+   "confirmation": "bougie M15 de rejet baissière (mèche dans la zone)",
+   "kind": "tendance"
   },
   {
    "market": "EURUSD",
    "side": "VENTE",
    "time": "2026-09-28T20:07:00+00:00",
+   "epoch": 1790626020,
    "hour": 20,
    "entry": 1.13694,
    "sl": 1.13914,
@@ -1457,12 +1638,14 @@
    "r": 2.1,
    "risk": 0.0022,
    "bias": "Baissier modéré",
-   "confirmation": "bougie M15 de rejet baissière (mèche dans la zone)"
+   "confirmation": "bougie M15 de rejet baissière (mèche dans la zone)",
+   "kind": "tendance"
   },
   {
    "market": "EURUSD",
    "side": "VENTE",
    "time": "2026-09-29T23:07:00+00:00",
+   "epoch": 1790723220,
    "hour": 23,
    "entry": 1.13389,
    "sl": 1.13615,
@@ -1473,12 +1656,14 @@
    "r": -1.0,
    "risk": 0.00226,
    "bias": "Baissier fort",
-   "confirmation": "bougie M15 de rejet baissière (mèche dans la zone)"
+   "confirmation": "bougie M15 de rejet baissière (mèche dans la zone)",
+   "kind": "tendance"
   },
   {
    "market": "EURUSD",
    "side": "VENTE",
    "time": "2026-09-30T20:22:00+00:00",
+   "epoch": 1790799720,
    "hour": 20,
    "entry": 1.13277,
    "sl": 1.13838,
@@ -1489,12 +1674,14 @@
    "r": 1.69,
    "risk": 0.00561,
    "bias": "Baissier fort",
-   "confirmation": "bougie M15 de rejet baissière (mèche dans la zone)"
+   "confirmation": "bougie M15 de rejet baissière (mèche dans la zone)",
+   "kind": "tendance"
   },
   {
    "market": "EURUSD",
    "side": "VENTE",
    "time": "2026-10-05T04:37:00+00:00",
+   "epoch": 1791175020,
    "hour": 4,
    "entry": 1.11774,
    "sl": 1.12912,
@@ -1505,12 +1692,14 @@
    "r": -0.24,
    "risk": 0.01138,
    "bias": "Baissier fort",
-   "confirmation": "bougie M15 englobante baissière"
+   "confirmation": "bougie M15 englobante baissière",
+   "kind": "tendance"
   },
   {
    "market": "EURUSD",
    "side": "VENTE",
    "time": "2026-10-09T14:22:00+00:00",
+   "epoch": 1791555720,
    "hour": 14,
    "entry": 1.11987,
    "sl": 1.12463,
@@ -1521,12 +1710,14 @@
    "r": 0.43,
    "risk": 0.00476,
    "bias": "Baissier fort",
-   "confirmation": "bougie M15 de rejet baissière (mèche dans la zone)"
+   "confirmation": "bougie M15 de rejet baissière (mèche dans la zone)",
+   "kind": "tendance"
   },
   {
    "market": "EURUSD",
    "side": "VENTE",
    "time": "2026-10-12T17:37:00+00:00",
+   "epoch": 1791826620,
    "hour": 17,
    "entry": 1.1157,
    "sl": 1.12202,
@@ -1537,12 +1728,14 @@
    "r": -1.0,
    "risk": 0.00632,
    "bias": "Baissier fort",
-   "confirmation": "bougie M15 englobante baissière"
+   "confirmation": "bougie M15 englobante baissière",
+   "kind": "tendance"
   },
   {
    "market": "EURUSD",
    "side": "VENTE",
    "time": "2026-10-19T19:22:00+00:00",
+   "epoch": 1792437720,
    "hour": 19,
    "entry": 1.12107,
    "sl": 1.12352,
@@ -1553,12 +1746,14 @@
    "r": -1.0,
    "risk": 0.00245,
    "bias": "Baissier modéré",
-   "confirmation": "bougie M15 de rejet baissière (mèche dans la zone)"
+   "confirmation": "bougie M15 de rejet baissière (mèche dans la zone)",
+   "kind": "tendance"
   },
   {
    "market": "EURUSD",
    "side": "VENTE",
    "time": "2026-10-22T12:37:00+00:00",
+   "epoch": 1792672620,
    "hour": 12,
    "entry": 1.12031,
    "sl": 1.12596,
@@ -1569,12 +1764,14 @@
    "r": 0.04,
    "risk": 0.00565,
    "bias": "Baissier fort",
-   "confirmation": "bougie M15 de rejet baissière (mèche dans la zone)"
+   "confirmation": "bougie M15 de rejet baissière (mèche dans la zone)",
+   "kind": "tendance"
   },
   {
    "market": "EURUSD",
    "side": "VENTE",
    "time": "2026-10-26T06:22:00+00:00",
+   "epoch": 1792995720,
    "hour": 6,
    "entry": 1.12164,
    "sl": 1.12294,
@@ -1585,12 +1782,14 @@
    "r": 2.16,
    "risk": 0.0013,
    "bias": "Baissier modéré",
-   "confirmation": "bougie M15 englobante baissière"
+   "confirmation": "bougie M15 englobante baissière",
+   "kind": "tendance"
   },
   {
    "market": "EURUSD",
    "side": "VENTE",
    "time": "2026-10-26T17:07:00+00:00",
+   "epoch": 1793034420,
    "hour": 17,
    "entry": 1.1193,
    "sl": 1.12297,
@@ -1601,12 +1800,14 @@
    "r": 0.66,
    "risk": 0.00367,
    "bias": "Baissier fort",
-   "confirmation": "bougie M15 de rejet baissière (mèche dans la zone)"
+   "confirmation": "bougie M15 de rejet baissière (mèche dans la zone)",
+   "kind": "tendance"
   },
   {
    "market": "EURUSD",
    "side": "VENTE",
    "time": "2026-10-30T17:52:00+00:00",
+   "epoch": 1793382720,
    "hour": 17,
    "entry": 1.11535,
    "sl": 1.12107,
@@ -1617,12 +1818,14 @@
    "r": -1.0,
    "risk": 0.00572,
    "bias": "Baissier modéré",
-   "confirmation": "bougie M15 de rejet baissière (mèche dans la zone)"
+   "confirmation": "bougie M15 de rejet baissière (mèche dans la zone)",
+   "kind": "tendance"
   },
   {
    "market": "EURUSD",
    "side": "VENTE",
    "time": "2026-11-05T21:37:00+00:00",
+   "epoch": 1793914620,
    "hour": 21,
    "entry": 1.12164,
    "sl": 1.12726,
@@ -1633,12 +1836,14 @@
    "r": 1.4,
    "risk": 0.00562,
    "bias": "Baissier modéré",
-   "confirmation": "bougie M15 de rejet baissière (mèche dans la zone)"
+   "confirmation": "bougie M15 de rejet baissière (mèche dans la zone)",
+   "kind": "tendance"
   },
   {
    "market": "EURUSD",
    "side": "VENTE",
    "time": "2026-11-09T00:37:00+00:00",
+   "epoch": 1794184620,
    "hour": 0,
    "entry": 1.11467,
    "sl": 1.12383,
@@ -1649,12 +1854,14 @@
    "r": -1.0,
    "risk": 0.00916,
    "bias": "Baissier fort",
-   "confirmation": "bougie M15 de rejet baissière (mèche dans la zone)"
+   "confirmation": "bougie M15 de rejet baissière (mèche dans la zone)",
+   "kind": "tendance"
   },
   {
    "market": "EURUSD",
    "side": "VENTE",
    "time": "2026-11-10T16:37:00+00:00",
+   "epoch": 1794328620,
    "hour": 16,
    "entry": 1.11472,
    "sl": 1.12555,
@@ -1665,12 +1872,14 @@
    "r": 1.06,
    "risk": 0.01083,
    "bias": "Baissier modéré",
-   "confirmation": "bougie M15 de rejet baissière (mèche dans la zone)"
+   "confirmation": "bougie M15 de rejet baissière (mèche dans la zone)",
+   "kind": "tendance"
   },
   {
    "market": "EURUSD",
    "side": "VENTE",
    "time": "2026-11-13T19:07:00+00:00",
+   "epoch": 1794596820,
    "hour": 19,
    "entry": 1.10268,
    "sl": 1.10731,
@@ -1681,12 +1890,14 @@
    "r": 0.59,
    "risk": 0.00463,
    "bias": "Baissier fort",
-   "confirmation": "bougie M15 de rejet baissière (mèche dans la zone)"
+   "confirmation": "bougie M15 de rejet baissière (mèche dans la zone)",
+   "kind": "tendance"
   },
   {
    "market": "EURUSD",
    "side": "VENTE",
    "time": "2026-11-17T05:37:00+00:00",
+   "epoch": 1794893820,
    "hour": 5,
    "entry": 1.10119,
    "sl": 1.10222,
@@ -1697,12 +1908,14 @@
    "r": 3.58,
    "risk": 0.00103,
    "bias": "Baissier modéré",
-   "confirmation": "bougie M15 de rejet baissière (mèche dans la zone)"
+   "confirmation": "bougie M15 de rejet baissière (mèche dans la zone)",
+   "kind": "tendance"
   },
   {
    "market": "EURUSD",
    "side": "VENTE",
    "time": "2026-11-17T16:07:00+00:00",
+   "epoch": 1794931620,
    "hour": 16,
    "entry": 1.101,
    "sl": 1.1017,
@@ -1713,12 +1926,14 @@
    "r": -1.0,
    "risk": 0.0007,
    "bias": "Baissier modéré",
-   "confirmation": "bougie M15 de rejet baissière (mèche dans la zone)"
+   "confirmation": "bougie M15 de rejet baissière (mèche dans la zone)",
+   "kind": "tendance"
   },
   {
    "market": "EURUSD",
    "side": "VENTE",
    "time": "2026-11-18T03:22:00+00:00",
+   "epoch": 1794972120,
    "hour": 3,
    "entry": 1.09914,
    "sl": 1.10266,
@@ -1729,12 +1944,14 @@
    "r": 0.79,
    "risk": 0.00352,
    "bias": "Baissier fort",
-   "confirmation": "bougie M15 de rejet baissière (mèche dans la zone)"
+   "confirmation": "bougie M15 de rejet baissière (mèche dans la zone)",
+   "kind": "tendance"
   },
   {
    "market": "EURUSD",
    "side": "VENTE",
    "time": "2026-11-23T16:22:00+00:00",
+   "epoch": 1795450920,
    "hour": 16,
    "entry": 1.08983,
    "sl": 1.10109,
@@ -1745,12 +1962,14 @@
    "r": -0.65,
    "risk": 0.01126,
    "bias": "Baissier fort",
-   "confirmation": "bougie M15 de rejet baissière (mèche dans la zone)"
+   "confirmation": "bougie M15 de rejet baissière (mèche dans la zone)",
+   "kind": "tendance"
   },
   {
    "market": "EURUSD",
    "side": "VENTE",
    "time": "2026-11-27T14:37:00+00:00",
+   "epoch": 1795790220,
    "hour": 14,
    "entry": 1.09512,
    "sl": 1.09893,
@@ -1761,12 +1980,14 @@
    "r": 1.6,
    "risk": 0.00381,
    "bias": "Baissier fort",
-   "confirmation": "bougie M15 de rejet baissière (mèche dans la zone)"
+   "confirmation": "bougie M15 de rejet baissière (mèche dans la zone)",
+   "kind": "tendance"
   },
   {
    "market": "EURUSD",
    "side": "VENTE",
    "time": "2026-11-30T17:07:00+00:00",
+   "epoch": 1796058420,
    "hour": 17,
    "entry": 1.08699,
    "sl": 1.0929,
@@ -1777,7 +1998,100 @@
    "r": 0.89,
    "risk": 0.00591,
    "bias": "Baissier fort",
-   "confirmation": "bougie M15 de rejet baissière (mèche dans la zone)"
+   "confirmation": "bougie M15 de rejet baissière (mèche dans la zone)",
+   "kind": "tendance"
+  },
+  {
+   "market": "EURUSD",
+   "side": "VENTE",
+   "time": "2026-12-03T20:37:00+00:00",
+   "epoch": 1796330220,
+   "hour": 20,
+   "entry": 1.08133,
+   "sl": 1.0835,
+   "tp1": 1.07762,
+   "tp2": 1.07566,
+   "rr1": 1.71,
+   "status": "sl",
+   "r": -1.0,
+   "risk": 0.00217,
+   "bias": "Baissier fort",
+   "confirmation": "bougie M15 de rejet baissière (mèche dans la zone)",
+   "kind": "tendance"
+  },
+  {
+   "market": "EURUSD",
+   "side": "VENTE",
+   "time": "2026-12-04T18:37:00+00:00",
+   "epoch": 1796409420,
+   "hour": 18,
+   "entry": 1.08299,
+   "sl": 1.08639,
+   "tp1": 1.07601,
+   "tp2": 1.07255,
+   "rr1": 2.05,
+   "status": "sl",
+   "r": -1.0,
+   "risk": 0.0034,
+   "bias": "Baissier modéré",
+   "confirmation": "bougie M15 englobante baissière",
+   "kind": "tendance"
   }
- ]
+ ],
+ "quality": {
+  "decision": "VALIDATION_REQUIRED",
+  "decision_label": "validation supplémentaire nécessaire",
+  "blocking_reasons": [
+   "short_test_period"
+  ],
+  "quality_score": 56,
+  "dimensions": [
+   {
+    "name": "Sample Size",
+    "score": 15,
+    "max_score": 20
+   },
+   {
+    "name": "Expectancy",
+    "score": 7,
+    "max_score": 20
+   },
+   {
+    "name": "Risk Management",
+    "score": 14,
+    "max_score": 20
+   },
+   {
+    "name": "Robustness",
+    "score": 0,
+    "max_score": 20
+   },
+   {
+    "name": "Execution Realism",
+    "score": 20,
+    "max_score": 20
+   }
+  ],
+  "red_flags": [
+   "10 parameters suggests over-optimization / curve-fitting risk.",
+   "Only 0 years tested — may miss regime changes (minimum 5 recommended)."
+  ],
+  "inputs": {
+   "total_trades": 107,
+   "win_rate": 49.533,
+   "avg_win_pct": 1.355,
+   "avg_loss_pct": 0.879,
+   "max_drawdown_pct": 9.07,
+   "days": 180,
+   "risk_pct_per_trade": 1.0,
+   "num_parameters": 10,
+   "slippage_tested": true
+  },
+  "budget": {
+   "checked": 107,
+   "tradable": 9,
+   "capital": 200.0,
+   "max_risk_pct": 2.0
+  }
+ }
 }
