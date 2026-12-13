@@ -1,5 +1,5 @@
 {
- "last_report_at": "2026-12-13T17:46:42.959541+00:00",
+ "last_report_at": "2026-12-13T18:46:35.105670+00:00",
  "signals": [
   {
    "id": "XAUUSD-1796931106",
@@ -92,8 +92,8 @@
    "created_epoch": 1796927495,
    "created_at": "2026-12-10T18:31:35+00:00",
    "valid_until": "2026-12-10T19:01:35+00:00",
-   "status": "actif",
-   "status_label": "En cours",
+   "status": "timeout",
+   "status_label": "Clôturé après le délai maximal",
    "stop_current": 1.08825,
    "per_001": {
     "sl": 9.42,
@@ -119,9 +119,10 @@
    },
    "exit": "partial",
    "news_warning": null,
-   "result_r": null,
-   "closed_epoch": null,
-   "closed_at": null
+   "result_r": 0.06,
+   "closed_epoch": 1797187595,
+   "closed_at": "2026-12-13T18:46:35+00:00",
+   "result_pips": 5.7
   },
   {
    "id": "XAUUSD-1796403696",
@@ -212,12 +213,12 @@
  ],
  "stats": {
   "total": 4,
-  "open": 2,
-  "closed": 2,
-  "win_rate": 0,
-  "total_r": -1.05,
+  "open": 1,
+  "closed": 3,
+  "win_rate": 33,
+  "total_r": -0.99,
   "by_market": {
-   "EURUSD": -1.0,
+   "EURUSD": -0.94,
    "XAUUSD": -0.05
   }
  }
