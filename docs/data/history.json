@@ -1,5 +1,24 @@
 [
  {
+  "created_at": "2026-12-14T19:46:38.960533+00:00",
+  "markets": {
+   "XAUUSD": {
+    "price": 3661.66,
+    "score": -52,
+    "bias": "Baissier fort",
+    "aligned": 4,
+    "market_open": true
+   },
+   "EURUSD": {
+    "price": 1.07382,
+    "score": -90,
+    "bias": "Baissier fort",
+    "aligned": 5,
+    "market_open": true
+   }
+  }
+ },
+ {
   "created_at": "2026-12-14T18:46:37.517943+00:00",
   "markets": {
    "XAUUSD": {
@@ -3166,25 +3185,6 @@
    "EURUSD": {
     "price": 1.08694,
     "score": 8,
-    "bias": "Neutre / range",
-    "aligned": 0,
-    "market_open": true
-   }
-  }
- },
- {
-  "created_at": "2026-12-07T21:01:33.798669+00:00",
-  "markets": {
-   "XAUUSD": {
-    "price": 3780.16,
-    "score": 42,
-    "bias": "Haussier modéré",
-    "aligned": 3,
-    "market_open": true
-   },
-   "EURUSD": {
-    "price": 1.08703,
-    "score": 6,
     "bias": "Neutre / range",
     "aligned": 0,
     "market_open": true
