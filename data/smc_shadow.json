@@ -93,7 +93,7 @@
   }
  },
  "duplicates_skipped": 1,
- "runs": 503,
+ "runs": 504,
  "setups": [
   {
    "id": "XAUUSD-trend-1796893293",
@@ -740,6 +740,132 @@
      "closed_epoch": 1797017400,
      "closed_at": "2026-12-11T19:30:00+00:00",
      "status_label": "Stop loss touché"
+    }
+   }
+  },
+  {
+   "id": "XAUUSD-breakout-1797246100",
+   "market": "XAUUSD",
+   "session": "london",
+   "engine": "breakout",
+   "type": "Breakout / Retest",
+   "side": "SELL",
+   "direction": -1,
+   "created_epoch": 1797246100,
+   "created_at": "2026-12-14T11:01:40+00:00",
+   "price_at_signal": 3680.85,
+   "entry": 3680.4,
+   "sl": 3688.599873411556,
+   "tp1": 3665.3502531768877,
+   "tp2": 3647.0218025585573,
+   "rr1": 1.84,
+   "rr2": 4.07,
+   "tp1_target": "2.0 R",
+   "tp2_target": "creux M15",
+   "zone": [
+    3682.1453164711097,
+    3685.79468352889
+   ],
+   "score": 74,
+   "score_detail": {
+    "structure": 20,
+    "liquidity": 0,
+    "displacement": 10,
+    "order_block": 10,
+    "fvg": 10,
+    "premium_discount": 0,
+    "price_action": 10,
+    "mtf": 5,
+    "session": 9
+   },
+   "min_score": 60,
+   "confirmations": [
+    "Cassure baissière de plus bas session Londres (3684) en clôture M15",
+    "Bougie d'impulsion (displacement)",
+    "Retest du niveau 3682.1 – 3685.8",
+    "H4 aligné",
+    "englobante baissière M5"
+   ],
+   "justification": "Le prix a clôturé au-delà de plus bas session Londres (3684) avec une bougie d'impulsion, puis est revenu tester le niveau cassé sans le réintégrer. Confirmation M5 : englobante baissière M5. Ancienne support devenu résistance.",
+   "invalidation": "Clôture M15 au-dessus de 3688.6 (au-delà de l'invalidation structurelle 3687.9)",
+   "risk_at_min_lot_usd": 8.2,
+   "risk_at_min_lot_pct": 4.1,
+   "capital_needed_2pct": 410.0,
+   "tradable_20usd": false,
+   "spread_estimate": 0.35,
+   "slippage_estimate": 0.1,
+   "conditions": {
+    "atr_m15": 7.298734115560882,
+    "atr_h1": 17.889525681570948,
+    "structure": {
+     "D1": "▼",
+     "H4": "▼",
+     "H1": "▼",
+     "M15": "▼",
+     "M5": "▼"
+    },
+    "old_bot_bias": "Baissier fort",
+    "old_bot_score": -62,
+    "news_near": null
+   },
+   "max_hours": 24,
+   "status": "actif",
+   "result_r": null,
+   "closed_at": null,
+   "outcomes": {
+    "tp2": {
+     "direction": -1,
+     "created_epoch": 1797246100,
+     "status": "actif",
+     "sl": 3688.599873411556,
+     "tp1": 3665.3502531768877,
+     "tp2": 3647.0218025585573,
+     "entry": 3680.4,
+     "risk": 8.199873411555927,
+     "rr1": 1.8353633120607784,
+     "rr2": 4.0705747230687175,
+     "exit": "tp2",
+     "max_hours": 24,
+     "pip": null,
+     "result_r": null,
+     "closed_epoch": null,
+     "closed_at": null
+    },
+    "partial": {
+     "direction": -1,
+     "created_epoch": 1797246100,
+     "status": "actif",
+     "sl": 3688.599873411556,
+     "tp1": 3665.3502531768877,
+     "tp2": 3647.0218025585573,
+     "entry": 3680.4,
+     "risk": 8.199873411555927,
+     "rr1": 1.8353633120607784,
+     "rr2": 4.0705747230687175,
+     "exit": "partial",
+     "max_hours": 24,
+     "pip": null,
+     "result_r": null,
+     "closed_epoch": null,
+     "closed_at": null
+    },
+    "tp1": {
+     "direction": -1,
+     "created_epoch": 1797246100,
+     "status": "actif",
+     "sl": 3688.599873411556,
+     "tp1": 3665.3502531768877,
+     "tp2": 3647.0218025585573,
+     "entry": 3680.4,
+     "risk": 8.199873411555927,
+     "rr1": 1.8353633120607784,
+     "rr2": 4.0705747230687175,
+     "exit": "tp1",
+     "max_hours": 24,
+     "pip": null,
+     "result_r": null,
+     "closed_epoch": null,
+     "closed_at": null
     }
    }
   }
