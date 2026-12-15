@@ -5,7 +5,8 @@
 
 Les deux sont mesurés en R (multiple du risque) sur les trades clôturés
 pendant la période du test (data/smc_shadow.json). L'ancien bot : signaux réels
-de docs/data/signals.json (sortie partielle). ICT / SMC : sortie de référence
+de docs/data/signals.json (sortie partielle jusqu'au 15/12/2026, puis tout au
+TP2 avec stop à l'entrée au TP1). ICT / SMC : sortie de référence
 « tp2 », au seuil de base, puis au seuil +20, puis avec les autres sorties.
 """
 import argparse
@@ -98,7 +99,7 @@ def build(state, signals, now=None):
         lines += [f"⚠️ **Moins de {MIN_TRADES} trades clôturés d'un côté au moins : aucune conclusion "
                   "statistique possible.** Les chiffres ci-dessous sont descriptifs.", ""]
     lines += table("Comparaison globale", [
-        ("Ancien bot (signaux réels, sortie partielle)", old),
+        ("Ancien bot (signaux réels, sortie de chaque signal)", old),
         (f"ICT / SMC, seuil de base, sortie {REFERENCE_EXIT}", new),
         (f"ICT / SMC, seuil +20, sortie {REFERENCE_EXIT}", new20)])
     lines += table("Par instrument", [(f"{who} · {m}", [t for t in tr if t["market"] == m])

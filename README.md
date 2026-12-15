@@ -160,14 +160,16 @@ Le bot ne gère pas ton capital : il donne les niveaux (entrée, SL, TP1, TP2), 
 Exemple : SL à 13 pips sur l'EUR/USD → 0.01 lot perd 1,30 $ ; 0.05 lot perd 6,50 $.
 
 ### Capital nécessaire
-0.01 lot est le plus petit lot possible, et la sortie partielle demande deux positions : le plus petit trade est donc 2 × 0.01 lot. Le risque ne peut pas descendre sous la valeur du stop pour cette taille. Au backtest (180 jours) :
+Depuis le 15/12/2026, chaque signal se prend avec **une seule position** : au TP1 tu montes le stop au prix d'entrée, puis toute la position vise le TP2. Le plus petit trade est donc 0.01 lot. Avant, la sortie partielle (50 % au TP1) demandait 2 × 0.01 lot, donc le double de risque. En contrepartie, un trade qui touche le TP1 puis revient à l'entrée finit à 0.
 
-| Marché | Stop pour 2 × 0.01 lot : médiane | Stop pour 2 × 0.01 lot : maximum | Capital pour risquer 2 % au plus |
+Le risque ne peut pas descendre sous la valeur du stop pour 0.01 lot. Au backtest (180 jours) :
+
+| Marché | Stop pour 0.01 lot : médiane | Stop pour 0.01 lot : maximum | Capital pour risquer 2 % au plus |
 |---|---|---|---|
-| Or | environ 100 $ | environ 350 $ | environ 5 000 $ (médiane), 17 000 $ (maximum) |
-| EUR/USD | environ 7,60 $ | environ 24 $ | environ 380 $ (médiane), 1 200 $ (maximum) |
+| Or | environ 50 $ | environ 175 $ | environ 2 500 $ (médiane), 8 750 $ (maximum) |
+| EUR/USD | environ 3,80 $ | environ 12 $ | environ 190 $ (médiane), 600 $ (maximum) |
 
-**Avec un petit compte (moins de 5 000 $), ne prends pas les signaux sur l'or** : un seul stop peut coûter une grosse part du compte, ou tout le compte. Chaque signal indique le capital minimal conseillé pour ce trade : en dessous, laisse passer le trade.
+**Avec un petit compte (moins de 2 500 $), ne prends pas les signaux sur l'or** : un seul stop peut coûter une grosse part du compte, ou tout le compte. Chaque signal indique le capital minimal conseillé pour ce trade : en dessous, laisse passer le trade.
 
 ### Risque réel dans chaque signal (compte de référence de 200 $)
 Chaque signal commence par un bloc **RISQUE RÉEL**, calculé par `app/risk.py` pour le compte de `ACCOUNT` (`app/config.py`, 200 $ depuis le 11/12/2026, 20 $ avant) :
@@ -175,9 +177,9 @@ Chaque signal commence par un bloc **RISQUE RÉEL**, calculé par `app/risk.py` 
 - lot à utiliser (risque visé 1 %, au pas de 0.01) et perte en $ et en % si le SL est touché ;
 - capital nécessaire pour ne risquer que 2 % ou 1 % au plus petit lot.
 
-Le risque compte le spread et le glissement estimés (`SPREAD`, `SLIPPAGE`). Avec la sortie partielle, le plus petit trade est 2 × 0.01 lot. Si ce plus petit trade risque plus de 2 % du capital (4 $ pour 200 $), le signal porte en tête **« HORS BUDGET – NE PAS TRADER AVEC LE CAPITAL ACTUEL »** : il reste affiché pour l'observation et l'apprentissage. Ce calcul ne change ni la détection ni les niveaux des signaux. Le stop n'est jamais rapproché pour entrer dans le budget.
+Le risque compte le spread et le glissement estimés (`SPREAD`, `SLIPPAGE`). Le plus petit trade est 0.01 lot. Si ce plus petit trade risque plus de 2 % du capital (4 $ pour 200 $), le signal porte en tête **« HORS BUDGET – NE PAS TRADER AVEC LE CAPITAL ACTUEL »** : il reste affiché pour l'observation et l'apprentissage. Ce calcul ne change ni la détection ni les niveaux des signaux. Le stop n'est jamais rapproché pour entrer dans le budget.
 
-Exemple réel : le signal or du 04/12/2026 (SL à 144,86 $) aurait coûté 290,62 $ au plus petit lot, soit 1 453 % d'un compte de 20 $ et 145 % d'un compte de 200 $. Il faudrait environ 14 500 $ pour ne risquer que 2 %.
+Exemple réel : le signal or du 04/12/2026 (SL à 144,86 $) aurait coûté 145,31 $ à 0.01 lot, soit 73 % d'un compte de 200 $. Il faudrait environ 7 300 $ pour ne risquer que 2 %.
 
 Les résultats sont suivis en R (1 R = la distance au stop) et en pips. Le bilan du dashboard est donc le même quel que soit le lot de chacun.
 
@@ -266,7 +268,7 @@ Trois skills du dépôt [tradermonty/claude-trading-skills](https://github.com/t
 Non retenues : la majorité des skills vise les actions américaines et demande FMP, FINVIZ ou Alpaca. Le journal (`trader-memory-core`, `pre-trade-discipline-gate`, `drawdown-circuit-breaker`) suppose des thèses sur actions ; `app/risk.py` couvre déjà les garde-fous du compte.
 
 ### Bilan de qualité (`python -m app.backtest_review`)
-Passe le résultat de `docs/data/backtest.json` au script de `backtest-expert`. Les R sont convertis en % du compte au risque de `ACCOUNT["risk_pct"]` (1 %), et le drawdown est la plus forte baisse de la somme des R. Le bilan ajoute ce que la skill ne voit pas : la part des trades prenables avec le compte de référence (`ACCOUNT`) au plus petit lot des signaux (2 × 0.01 lot avec la sortie partielle). Le workflow **Weekly backtest** l'enregistre dans `backtest.json` (clé `quality`). `--live` fait le même bilan sur les signaux réels clôturés.
+Passe le résultat de `docs/data/backtest.json` au script de `backtest-expert`. Les R sont convertis en % du compte au risque de `ACCOUNT["risk_pct"]` (1 %), et le drawdown est la plus forte baisse de la somme des R. Le bilan ajoute ce que la skill ne voit pas : la part des trades prenables avec le compte de référence (`ACCOUNT`) au plus petit lot des signaux (0.01 lot ; 2 × 0.01 lot avec la sortie partielle). Le workflow **Weekly backtest** l'enregistre dans `backtest.json` (clé `quality`). `--live` fait le même bilan sur les signaux réels clôturés.
 
 Résultat au 11/12/2026 (backtest de 180 jours) : **VALIDATION_REQUIRED**, note 56/100. Le blocage vient de la durée : la skill exige 5 ans d'historique, et Deriv n'en fournit qu'un. Elle signale aussi 10 réglages choisis par backtest (risque de sur-optimisation). Avec 2 × 0.01 lot : **0 trade sur 107** tenait dans 2 % de risque d'un compte de 20 $ ; avec 200 $ (4 $ de risque), **9 sur 107**, tous sur l'EUR/USD (+9,8 R), et **aucun sur l'or** (risque médian d'environ 100 $). Les signaux réels (2 trades) sont trop peu nombreux pour être jugés.
 

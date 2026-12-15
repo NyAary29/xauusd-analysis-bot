@@ -130,8 +130,9 @@ STRATEGY = {
     "breakout_tp2_rr": 3.0,
     "breakout_min_rr": 1.5,
     "require_h4": False,      # exiger un H4 orienté dans le sens du trade (score >= 15)
-    "exit": "partial",        # "partial" : 50 % au TP1 puis stop à l'entrée, reste au TP2
-                              # "tp1" : tout fermer au TP1 ; "tp2" : stop à l'entrée au TP1, tout au TP2
+    "exit": "tp2",            # "tp2" : stop à l'entrée au TP1, tout au TP2 (une position de 0.01 lot suffit)
+                              # "partial" : 50 % au TP1 puis stop à l'entrée, reste au TP2 (2 x 0.01 lot minimum)
+                              # "tp1" : tout fermer au TP1
 }
 
 # --------------------------------------------------------------------------

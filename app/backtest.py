@@ -57,7 +57,7 @@ VARIANTS = {
     "fermeture après 120 h": {"max_hours": 120},
     "fermeture après 240 h": {"max_hours": 240},
     "tout fermer au TP1": {"exit": "tp1"},
-    "stop à l'entrée au TP1, tout au TP2": {"exit": "tp2"},
+    "sortie partielle : 50 % au TP1, reste au TP2": {"exit": "partial"},
     "TP2 à 5 R": {"tp2_rr": 5.0},
     "petits gains or : SL 4 $, TP 4 $": {"scalp_enabled": True, "scalp_markets": ["XAUUSD"], "scalp_fixed_sl": 4, "scalp_fixed_tp": 4, "scalp_min_rr": 0.5, "exit": "tp1", "scalp_max_hours": 4},
     "petits gains or : SL 5 $, TP 3 $": {"scalp_enabled": True, "scalp_markets": ["XAUUSD"], "scalp_fixed_sl": 5, "scalp_fixed_tp": 3, "scalp_min_rr": 0.5, "exit": "tp1", "scalp_max_hours": 4},
