@@ -93,7 +93,7 @@
   }
  },
  "duplicates_skipped": 6,
- "runs": 731,
+ "runs": 732,
  "setups": [
   {
    "id": "XAUUSD-trend-1796893293",
@@ -1852,14 +1852,14 @@
     "news_near": "Core Retail Sales m/m"
    },
    "max_hours": 24,
-   "status": "tp1",
-   "result_r": null,
-   "closed_at": null,
+   "status": "be",
+   "result_r": 0.0,
+   "closed_at": "2026-12-16T19:05:00+00:00",
    "outcomes": {
     "tp2": {
      "direction": -1,
      "created_epoch": 1797429694,
-     "status": "tp1",
+     "status": "be",
      "sl": 3651.648209302489,
      "tp1": 3623.123581395022,
      "tp2": 3613.615372092533,
@@ -1870,17 +1870,17 @@
      "exit": "tp2",
      "max_hours": 24,
      "pip": null,
-     "result_r": null,
-     "closed_epoch": null,
-     "closed_at": null,
-     "status_label": "TP1 atteint · stop à l'entrée",
+     "result_r": 0.0,
+     "closed_epoch": 1797447900,
+     "closed_at": "2026-12-16T19:05:00+00:00",
+     "status_label": "TP1 puis retour à l'entrée",
      "stop_current": 3641.69,
      "tp1_epoch": 1797436500
     },
     "partial": {
      "direction": -1,
      "created_epoch": 1797429694,
-     "status": "tp1",
+     "status": "be",
      "sl": 3651.648209302489,
      "tp1": 3623.123581395022,
      "tp2": 3613.615372092533,
@@ -1891,10 +1891,10 @@
      "exit": "partial",
      "max_hours": 24,
      "pip": null,
-     "result_r": null,
-     "closed_epoch": null,
-     "closed_at": null,
-     "status_label": "TP1 atteint · stop à l'entrée",
+     "result_r": 0.93,
+     "closed_epoch": 1797447900,
+     "closed_at": "2026-12-16T19:05:00+00:00",
+     "status_label": "TP1 puis retour à l'entrée",
      "stop_current": 3641.69,
      "tp1_epoch": 1797436500
     },
