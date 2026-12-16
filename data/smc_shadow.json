@@ -93,7 +93,7 @@
   }
  },
  "duplicates_skipped": 6,
- "runs": 709,
+ "runs": 710,
  "setups": [
   {
    "id": "XAUUSD-trend-1796893293",
@@ -1783,6 +1783,132 @@
      "closed_epoch": 1797420600,
      "closed_at": "2026-12-16T11:30:00+00:00",
      "status_label": "Stop loss touché"
+    }
+   }
+  },
+  {
+   "id": "XAUUSD-breakout-1797429694",
+   "market": "XAUUSD",
+   "session": "overlap",
+   "engine": "breakout",
+   "type": "Breakout / Retest",
+   "side": "SELL",
+   "direction": -1,
+   "created_epoch": 1797429694,
+   "created_at": "2026-12-16T14:01:34+00:00",
+   "price_at_signal": 3642.14,
+   "entry": 3641.69,
+   "sl": 3651.648209302489,
+   "tp1": 3623.123581395022,
+   "tp2": 3613.615372092533,
+   "rr1": 1.86,
+   "rr2": 2.82,
+   "tp1_target": "2.0 R",
+   "tp2_target": "3 R",
+   "zone": [
+    3646.199850498222,
+    3650.7401495017775
+   ],
+   "score": 75,
+   "score_detail": {
+    "structure": 20,
+    "liquidity": 0,
+    "displacement": 10,
+    "order_block": 10,
+    "fvg": 10,
+    "premium_discount": 0,
+    "price_action": 10,
+    "mtf": 5,
+    "session": 10
+   },
+   "min_score": 60,
+   "confirmations": [
+    "Cassure baissière de creux H1 (3648.5) en clôture M15",
+    "Bougie d'impulsion (displacement)",
+    "Retest du niveau 3646.2 – 3650.7",
+    "H4 aligné",
+    "englobante baissière M5"
+   ],
+   "justification": "Le prix a clôturé au-delà de creux H1 (3648.5) avec une bougie d'impulsion, puis est revenu tester le niveau cassé sans le réintégrer. Confirmation M5 : englobante baissière M5. Ancienne support devenu résistance.",
+   "invalidation": "Clôture M15 au-dessus de 3651.6 (au-delà de l'invalidation structurelle 3650.7)",
+   "risk_at_min_lot_usd": 9.96,
+   "risk_at_min_lot_pct": 5.0,
+   "capital_needed_2pct": 498.0,
+   "tradable_20usd": false,
+   "spread_estimate": 0.35,
+   "slippage_estimate": 0.1,
+   "conditions": {
+    "atr_m15": 9.080598007110716,
+    "atr_h1": 16.502337684346326,
+    "structure": {
+     "D1": "▼",
+     "H4": "▼",
+     "H1": "▼",
+     "M15": "▼",
+     "M5": "▼"
+    },
+    "old_bot_bias": "Baissier fort",
+    "old_bot_score": -61,
+    "news_near": "Core Retail Sales m/m"
+   },
+   "max_hours": 24,
+   "status": "actif",
+   "result_r": null,
+   "closed_at": null,
+   "outcomes": {
+    "tp2": {
+     "direction": -1,
+     "created_epoch": 1797429694,
+     "status": "actif",
+     "sl": 3651.648209302489,
+     "tp1": 3623.123581395022,
+     "tp2": 3613.615372092533,
+     "entry": 3641.69,
+     "risk": 9.95820930248874,
+     "rr1": 1.8644334579649713,
+     "rr2": 2.8192446106199616,
+     "exit": "tp2",
+     "max_hours": 24,
+     "pip": null,
+     "result_r": null,
+     "closed_epoch": null,
+     "closed_at": null
+    },
+    "partial": {
+     "direction": -1,
+     "created_epoch": 1797429694,
+     "status": "actif",
+     "sl": 3651.648209302489,
+     "tp1": 3623.123581395022,
+     "tp2": 3613.615372092533,
+     "entry": 3641.69,
+     "risk": 9.95820930248874,
+     "rr1": 1.8644334579649713,
+     "rr2": 2.8192446106199616,
+     "exit": "partial",
+     "max_hours": 24,
+     "pip": null,
+     "result_r": null,
+     "closed_epoch": null,
+     "closed_at": null
+    },
+    "tp1": {
+     "direction": -1,
+     "created_epoch": 1797429694,
+     "status": "actif",
+     "sl": 3651.648209302489,
+     "tp1": 3623.123581395022,
+     "tp2": 3613.615372092533,
+     "entry": 3641.69,
+     "risk": 9.95820930248874,
+     "rr1": 1.8644334579649713,
+     "rr2": 2.8192446106199616,
+     "exit": "tp1",
+     "max_hours": 24,
+     "pip": null,
+     "result_r": null,
+     "closed_epoch": null,
+     "closed_at": null
     }
    }
   }
