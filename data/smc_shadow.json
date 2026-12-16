@@ -93,7 +93,7 @@
   }
  },
  "duplicates_skipped": 6,
- "runs": 690,
+ "runs": 691,
  "setups": [
   {
    "id": "XAUUSD-trend-1796893293",
@@ -1521,6 +1521,132 @@
      "closed_epoch": 1797355500,
      "closed_at": "2026-12-15T17:25:00+00:00",
      "status_label": "Stop loss touché"
+    }
+   }
+  },
+  {
+   "id": "EURUSD-breakout-1797411696",
+   "market": "EURUSD",
+   "session": "london",
+   "engine": "breakout",
+   "type": "Breakout / Retest",
+   "side": "SELL",
+   "direction": -1,
+   "created_epoch": 1797411696,
+   "created_at": "2026-12-16T09:01:36+00:00",
+   "price_at_signal": 1.07211,
+   "entry": 1.0719699999999999,
+   "sl": 1.072761039900657,
+   "tp1": 1.0708079201986855,
+   "tp2": 1.0701568802980284,
+   "rr1": 1.47,
+   "rr2": 2.29,
+   "tp1_target": "2.0 R",
+   "tp2_target": "3 R",
+   "zone": [
+    1.0720824002483573,
+    1.072337599751643
+   ],
+   "score": 62,
+   "score_detail": {
+    "structure": 20,
+    "liquidity": 0,
+    "displacement": 10,
+    "order_block": 0,
+    "fvg": 10,
+    "premium_discount": 0,
+    "price_action": 8,
+    "mtf": 5,
+    "session": 9
+   },
+   "min_score": 60,
+   "confirmations": [
+    "Cassure baissière de PDL (1.0722) en clôture M15",
+    "Bougie d'impulsion (displacement)",
+    "Retest du niveau 1.0721 – 1.0723",
+    "H4 aligné",
+    "bougie de rejet baissière M5"
+   ],
+   "justification": "Le prix a clôturé au-delà de PDL (1.0722) avec une bougie d'impulsion, puis est revenu tester le niveau cassé sans le réintégrer. Confirmation M5 : bougie de rejet baissière M5. Ancienne support devenu résistance.",
+   "invalidation": "Clôture M15 au-dessus de 1.0728 (au-delà de l'invalidation structurelle 1.0727)",
+   "risk_at_min_lot_usd": 0.79,
+   "risk_at_min_lot_pct": 0.4,
+   "capital_needed_2pct": 40.0,
+   "tradable_20usd": true,
+   "spread_estimate": 0.00012,
+   "slippage_estimate": 2e-05,
+   "conditions": {
+    "atr_m15": 0.0005103990065708138,
+    "atr_h1": 0.000996583553754865,
+    "structure": {
+     "D1": "▼",
+     "H4": "▼",
+     "H1": "▼",
+     "M15": "▼",
+     "M5": "▼"
+    },
+    "old_bot_bias": "Baissier fort",
+    "old_bot_score": -83,
+    "news_near": null
+   },
+   "max_hours": 24,
+   "status": "actif",
+   "result_r": null,
+   "closed_at": null,
+   "outcomes": {
+    "tp2": {
+     "direction": -1,
+     "created_epoch": 1797411696,
+     "status": "actif",
+     "sl": 1.072761039900657,
+     "tp1": 1.0708079201986855,
+     "tp2": 1.0701568802980284,
+     "entry": 1.0719699999999999,
+     "risk": 0.0007910399006572089,
+     "rr1": 1.4690533313791831,
+     "rr2": 2.2920711085055774,
+     "exit": "tp2",
+     "max_hours": 24,
+     "pip": null,
+     "result_r": null,
+     "closed_epoch": null,
+     "closed_at": null
+    },
+    "partial": {
+     "direction": -1,
+     "created_epoch": 1797411696,
+     "status": "actif",
+     "sl": 1.072761039900657,
+     "tp1": 1.0708079201986855,
+     "tp2": 1.0701568802980284,
+     "entry": 1.0719699999999999,
+     "risk": 0.0007910399006572089,
+     "rr1": 1.4690533313791831,
+     "rr2": 2.2920711085055774,
+     "exit": "partial",
+     "max_hours": 24,
+     "pip": null,
+     "result_r": null,
+     "closed_epoch": null,
+     "closed_at": null
+    },
+    "tp1": {
+     "direction": -1,
+     "created_epoch": 1797411696,
+     "status": "actif",
+     "sl": 1.072761039900657,
+     "tp1": 1.0708079201986855,
+     "tp2": 1.0701568802980284,
+     "entry": 1.0719699999999999,
+     "risk": 0.0007910399006572089,
+     "rr1": 1.4690533313791831,
+     "rr2": 2.2920711085055774,
+     "exit": "tp1",
+     "max_hours": 24,
+     "pip": null,
+     "result_r": null,
+     "closed_epoch": null,
+     "closed_at": null
     }
    }
   }
