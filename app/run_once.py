@@ -23,6 +23,10 @@ LATEST = OUT / "latest.json"
 HISTORY = OUT / "history.json"
 SIGNALS = OUT / "signals.json"
 REPORT_EVERY_MIN = 55
+# Panne passagère de Deriv (aucun marché analysé) : pauses avant de relancer l'analyse
+# complète, sans nouvel essai au-delà du budget (le job GitHub est coupé à 12 min).
+RETRY_WAITS = (30, 60)
+RETRY_BUDGET = 240
 
 
 def read_json(path, default):
@@ -71,10 +75,24 @@ def chart_or_none(fn, *args):
         return None
 
 
+def build_report_with_retry():
+    """(rapport, heure de l'analyse). L'heure est reprise à chaque essai : elle sert à
+    savoir quelles bougies sont clôturées et doit correspondre aux données reçues."""
+    start = time.monotonic()
+    for wait in (*RETRY_WAITS, None):
+        now = int(time.time())
+        try:
+            return build_report(), now
+        except RuntimeError as exc:
+            if wait is None or time.monotonic() - start + wait > RETRY_BUDGET:
+                raise
+            print(f"::warning::{exc} Nouvel essai complet dans {wait}s.")
+            time.sleep(wait)
+
+
 def main():
     OUT.mkdir(parents=True, exist_ok=True)
-    now = int(time.time())
-    report = build_report()
+    report, now = build_report_with_retry()
 
     events = news.fetch_events()
     for key, m in report["markets"].items():
