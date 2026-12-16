@@ -93,7 +93,7 @@
   }
  },
  "duplicates_skipped": 6,
- "runs": 698,
+ "runs": 699,
  "setups": [
   {
    "id": "XAUUSD-trend-1796893293",
@@ -1590,14 +1590,14 @@
     "news_near": null
    },
    "max_hours": 24,
-   "status": "actif",
+   "status": "tp1",
    "result_r": null,
    "closed_at": null,
    "outcomes": {
     "tp2": {
      "direction": -1,
      "created_epoch": 1797411696,
-     "status": "actif",
+     "status": "tp1",
      "sl": 1.072761039900657,
      "tp1": 1.0708079201986855,
      "tp2": 1.0701568802980284,
@@ -1610,12 +1610,15 @@
      "pip": null,
      "result_r": null,
      "closed_epoch": null,
-     "closed_at": null
+     "closed_at": null,
+     "status_label": "TP1 atteint · stop à l'entrée",
+     "stop_current": 1.0719699999999999,
+     "tp1_epoch": 1797418800
     },
     "partial": {
      "direction": -1,
      "created_epoch": 1797411696,
-     "status": "actif",
+     "status": "tp1",
      "sl": 1.072761039900657,
      "tp1": 1.0708079201986855,
      "tp2": 1.0701568802980284,
@@ -1628,12 +1631,15 @@
      "pip": null,
      "result_r": null,
      "closed_epoch": null,
-     "closed_at": null
+     "closed_at": null,
+     "status_label": "TP1 atteint · stop à l'entrée",
+     "stop_current": 1.0719699999999999,
+     "tp1_epoch": 1797418800
     },
     "tp1": {
      "direction": -1,
      "created_epoch": 1797411696,
-     "status": "actif",
+     "status": "tp1_full",
      "sl": 1.072761039900657,
      "tp1": 1.0708079201986855,
      "tp2": 1.0701568802980284,
@@ -1644,9 +1650,10 @@
      "exit": "tp1",
      "max_hours": 24,
      "pip": null,
-     "result_r": null,
-     "closed_epoch": null,
-     "closed_at": null
+     "result_r": 1.47,
+     "closed_epoch": 1797418800,
+     "closed_at": "2026-12-16T11:00:00+00:00",
+     "status_label": "TP1 atteint · position fermée"
     }
    }
   },
