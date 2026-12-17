@@ -27,6 +27,9 @@ jobs:
   analyze:
     runs-on: ubuntu-latest
     timeout-minutes: 12
+    outputs:
+      analyzed: ${{ steps.analysis.outputs.analyzed }}
+      artifact: ${{ steps.artifact.outputs.name }}
     steps:
       - name: Checkout repository
         uses: actions/checkout@v7
@@ -42,7 +45,10 @@ jobs:
       - name: Install dependencies
         run: pip install -r requirements.txt
 
+      # Deriv en panne : l'étape réussit avec un avertissement et analyzed=false ;
+      # rien n'est publié (elle échoue si la panne dure plus de 2 h).
       - name: Run XAUUSD & EURUSD analysis and send Telegram report
+        id: analysis
         env:
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
@@ -56,6 +62,7 @@ jobs:
         run: python -m app.run_once
 
       - name: Commit latest public dashboard data
+        if: steps.analysis.outputs.analyzed == 'true'
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
@@ -67,13 +74,21 @@ jobs:
           git pull --rebase origin main
           git push
 
+      # Nom propre à chaque tentative : relancer un job ne crée pas de doublon.
+      - name: Name dashboard artifact
+        id: artifact
+        run: echo "name=github-pages-${{ github.run_attempt }}" >> "$GITHUB_OUTPUT"
+
       - name: Upload dashboard
+        if: steps.analysis.outputs.analyzed == 'true'
         uses: actions/upload-pages-artifact@v5
         with:
+          name: ${{ steps.artifact.outputs.name }}
           path: docs
 
   deploy-dashboard:
     needs: analyze
+    if: needs.analyze.outputs.analyzed == 'true'
     runs-on: ubuntu-latest
     permissions:
       pages: write
@@ -85,3 +100,5 @@ jobs:
       - name: Deploy dashboard to GitHub Pages
         id: deployment
         uses: actions/deploy-pages@v5
+        with:
+          artifact_name: ${{ needs.analyze.outputs.artifact }}

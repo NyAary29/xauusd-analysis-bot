@@ -29,6 +29,10 @@ def parse_overrides():
     return overrides
 
 
+class DerivUnavailable(RuntimeError):
+    """Deriv n'a pas répondu correctement après toutes les tentatives."""
+
+
 class DerivMarketData:
 
     def __init__(self):
@@ -155,7 +159,7 @@ class DerivMarketData:
                     except Exception:
                         pass
 
-        raise RuntimeError(
+        raise DerivUnavailable(
             f"Échec de la requête Deriv après {retries} tentatives. "
             f"Dernière erreur : {last_error}"
         )

@@ -2,9 +2,10 @@
 import numpy as np
 import pandas as pd
 
-from app import news
+from app import analysis, news
 from app import signals as sig
 from app.indicators import swing_points
+from app.telegram import format_signal
 
 
 def test_swing_points_finds_obvious_pivots():
@@ -197,4 +198,42 @@ def test_open_swing_signal_does_not_block_scalp_same_side():
     assert s is not None
     open_sell = {**open_buy, "side": "VENTE", "direction": -1}
     s, status = sig.detect(_setup_market([plan], [prev, last]), 10_000, [open_sell])
+    assert s is None and "déjà en cours" in status
+
+
+def _rsi_tfs(prev, now_, h4=0):
+    candle = {"epoch": 3600 * 10, "open": 2004.0, "high": 2011.0, "low": 2002.0, "close": 2010.0}
+    return {"H1": {"rsi14": now_, "rsi14_prev": prev, "atr14": 5.0, "recent": [candle]}, "H4": {"score": h4}}
+
+
+def _rsi_plan(monkeypatch, prev, now_, h4=0, **params):
+    for k, v in {"rsi_tf": "H1", "rsi_low": 30, "rsi_min_h4": None, **params}.items():
+        monkeypatch.setitem(analysis.STRATEGY, k, v)
+    return analysis.build_rsi_plan(_rsi_tfs(prev, now_, h4), {"resistances": [], "supports": []}, 2010.0, 2)
+
+
+def test_rsi_plan_only_when_leaving_an_extreme(monkeypatch):
+    buy = _rsi_plan(monkeypatch, 28, 33)
+    assert buy["direction"] == 1 and buy["stop"] == 2001.0 and buy["tp1"] == 2028.0
+    assert _rsi_plan(monkeypatch, 72, 68)["direction"] == -1
+    assert _rsi_plan(monkeypatch, 28, 29) is None      # toujours en survente
+    assert _rsi_plan(monkeypatch, 35, 45) is None      # pas de zone extrême
+    assert _rsi_plan(monkeypatch, None, 45) is None
+
+
+def test_rsi_plan_h4_filter(monkeypatch):
+    assert _rsi_plan(monkeypatch, 28, 33, h4=-40, rsi_min_h4=15) is None
+    assert _rsi_plan(monkeypatch, 28, 33, h4=40, rsi_min_h4=15)["direction"] == 1
+
+
+def test_rsi_signal_freshness_and_one_position(monkeypatch):
+    plan = _rsi_plan(monkeypatch, 28, 33)
+    now = 3600 * 11 + 60
+    s, status = sig.detect(_setup_market([plan]), now, [])
+    assert s and s["kind"] == "rsi" and s["side"] == "ACHAT", status
+    assert "RSI" in format_signal(s)
+    s, status = sig.detect(_setup_market([plan]), now + 3600, [])
+    assert s is None and "trop ancienne" in status
+    open_buy = {"market": "XAUUSD", "status": "actif", "kind": "tendance", "side": "ACHAT", "direction": 1}
+    s, status = sig.detect(_setup_market([plan]), now, [open_buy])
     assert s is None and "déjà en cours" in status

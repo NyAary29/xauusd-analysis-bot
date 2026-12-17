@@ -14,7 +14,7 @@ prix d'entrée), puis TP2 ou retour à l'entrée.
 from datetime import datetime, timedelta, timezone
 
 from . import risk as rk
-from .config import ALL_MARKETS, STRATEGY
+from .config import ALL_MARKETS, STRATEGY, TIMEFRAMES
 
 VALIDITY_MIN = 30          # durée pendant laquelle l'entrée au prix indiqué reste pertinente
 TRACK_MAX_HOURS = 72       # un signal encore ouvert après ce délai est clôturé au prix du marché
@@ -94,7 +94,7 @@ def confirmation(m, bull, zlo, zhi, mode, tf="M15"):
 
 # Familles de setups : un signal ouvert ne bloque que sa propre famille.
 FAMILY = {"tendance": "swing", "retournement": "swing", "range": "swing",
-          "scalp": "scalp", "cassure": "cassure"}
+          "rsi": "swing", "scalp": "scalp", "cassure": "cassure"}
 
 
 def _blocked(m, now, signals, p, kind="tendance", direction=0):
@@ -141,12 +141,13 @@ def detect(m, now, signals, params=None):
         return status
     extra = []
     for plan in m.get("setups") or []:
-        kind = {"breakout": "cassure", "scalp": "scalp"}[plan["kind"]]
+        kind = {"breakout": "cassure"}.get(plan["kind"], plan["kind"])
         reason = _blocked(m, now, signals, p, kind, plan["direction"])
         if reason:
             extra.append(f"{kind} : {reason.lower()}")
             continue
-        s, st = (_detect_breakout if kind == "cassure" else _detect_scalp)(m, now, p, plan)
+        detector = {"cassure": _detect_breakout, "scalp": _detect_scalp, "rsi": _detect_rsi}[kind]
+        s, st = detector(m, now, p, plan)
         if s:
             return s, st
         extra.append(f"{kind} : {st[0].lower()}{st[1:]}")
@@ -195,6 +196,16 @@ def _detect_breakout(m, now, p, plan):
         return None, "Prix revenu sous le niveau cassé"
     return _make_signal(m, now, p, bull, plan["stop"], plan["tp1"], plan["tp2"], plan["zone"],
                         [plan["trigger"]], p["breakout_min_rr"], "cassure")
+
+
+def _detect_rsi(m, now, p, plan):
+    """RSI : signal dans les 30 minutes qui suivent la clôture de la bougie de sortie de zone."""
+    seconds = TIMEFRAMES[p["rsi_tf"]][0]
+    if now - (plan["candle_epoch"] + seconds) > VALIDITY_MIN * 60:
+        return None, "Sortie de zone RSI trop ancienne"
+    return _make_signal(m, now, p, plan["direction"] > 0, plan["stop"], plan["tp1"], plan["tp2"],
+                        plan["zone"], [plan["trigger"]], p["rsi_min_rr"], "rsi",
+                        max_hours=p.get("max_hours", TRACK_MAX_HOURS))
 
 
 def _detect_trend(m, now, p):
@@ -319,6 +330,7 @@ def _make_signal(m, now, p, bull, stop, tp1, tp2, zone, reasons, min_rr, kind, m
         "bias": {"tendance": m["bias"], "range": "Range (pas de tendance)",
                  "retournement": "Retournement (CHoCH H1, H4 pas encore aligné)",
                  "scalp": "Scalping (tendance M15)",
+                 "rsi": f"RSI · {m['bias']}",
                  "cassure": f"Cassure H1 · {m['bias']}"}[kind],
         "max_hours": max_hours,
         "score": m["score"],

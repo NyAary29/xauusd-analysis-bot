@@ -129,6 +129,18 @@ STRATEGY = {
     "breakout_tp1_rr": 2.0,
     "breakout_tp2_rr": 3.0,
     "breakout_min_rr": 1.5,
+    # RSI : le RSI 14 ressort d'une zone extrême (repasse au-dessus de rsi_low : achat ;
+    # sous 100 - rsi_low : vente) à la clôture d'une bougie de l'UT rsi_tf.
+    # Même famille que la tendance : une seule position à la fois par marché.
+    # Désactivé : meilleure version (H1, 40/60, H4 aligné) +22,4 R sur or + EUR/USD en 240 jours,
+    # mais -3,4 R sur 5 paires jamais vues, et aucun gain ajouté pour un compte de 200 $ (README).
+    "rsi_enabled": False,
+    "rsi_tf": "H1",           # "H1" ou "M15"
+    "rsi_low": 30,            # 30 = niveaux 30/70 ; 40 = niveaux 40/60 (repli dans une tendance)
+    "rsi_min_h4": None,       # score H4 minimal dans le sens du trade ; None = H4 libre
+    "rsi_tp1_rr": 2.0,
+    "rsi_tp2_rr": 3.0,
+    "rsi_min_rr": 1.5,
     "require_h4": False,      # exiger un H4 orienté dans le sens du trade (score >= 15)
     "exit": "tp2",            # "tp2" : stop à l'entrée au TP1, tout au TP2 (une position de 0.01 lot suffit)
                               # "partial" : 50 % au TP1 puis stop à l'entrée, reste au TP2 (2 x 0.01 lot minimum)
