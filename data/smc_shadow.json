@@ -93,7 +93,7 @@
   }
  },
  "duplicates_skipped": 6,
- "runs": 786,
+ "runs": 787,
  "setups": [
   {
    "id": "XAUUSD-trend-1796893293",
@@ -2245,14 +2245,14 @@
     "news_near": null
    },
    "max_hours": 24,
-   "status": "actif",
-   "result_r": null,
-   "closed_at": null,
+   "status": "sl",
+   "result_r": -1.0,
+   "closed_at": "2026-12-17T08:15:00+00:00",
    "outcomes": {
     "tp2": {
      "direction": -1,
      "created_epoch": 1797494510,
-     "status": "actif",
+     "status": "sl",
      "sl": 1.0686605449819013,
      "tp1": 1.0666201418698267,
      "tp2": 1.065578365054296,
@@ -2263,14 +2263,15 @@
      "exit": "tp2",
      "max_hours": 24,
      "pip": null,
-     "result_r": null,
-     "closed_epoch": null,
-     "closed_at": null
+     "result_r": -1.0,
+     "closed_epoch": 1797495300,
+     "closed_at": "2026-12-17T08:15:00+00:00",
+     "status_label": "Stop loss touché"
     },
     "partial": {
      "direction": -1,
      "created_epoch": 1797494510,
-     "status": "actif",
+     "status": "sl",
      "sl": 1.0686605449819013,
      "tp1": 1.0666201418698267,
      "tp2": 1.065578365054296,
@@ -2281,14 +2282,15 @@
      "exit": "partial",
      "max_hours": 24,
      "pip": null,
-     "result_r": null,
-     "closed_epoch": null,
-     "closed_at": null
+     "result_r": -1.0,
+     "closed_epoch": 1797495300,
+     "closed_at": "2026-12-17T08:15:00+00:00",
+     "status_label": "Stop loss touché"
     },
     "tp1": {
      "direction": -1,
      "created_epoch": 1797494510,
-     "status": "actif",
+     "status": "sl",
      "sl": 1.0686605449819013,
      "tp1": 1.0666201418698267,
      "tp2": 1.065578365054296,
@@ -2299,9 +2301,10 @@
      "exit": "tp1",
      "max_hours": 24,
      "pip": null,
-     "result_r": null,
-     "closed_epoch": null,
-     "closed_at": null
+     "result_r": -1.0,
+     "closed_epoch": 1797495300,
+     "closed_at": "2026-12-17T08:15:00+00:00",
+     "status_label": "Stop loss touché"
     }
    }
   },
@@ -2371,14 +2374,14 @@
     "news_near": null
    },
    "max_hours": 24,
-   "status": "actif",
-   "result_r": null,
-   "closed_at": null,
+   "status": "sl",
+   "result_r": -1.0,
+   "closed_at": "2026-12-17T08:15:00+00:00",
    "outcomes": {
     "tp2": {
      "direction": -1,
      "created_epoch": 1797494510,
-     "status": "actif",
+     "status": "sl",
      "sl": 1.0686605449819013,
      "tp1": 1.0666201418698267,
      "tp2": 1.065578365054296,
@@ -2389,14 +2392,15 @@
      "exit": "tp2",
      "max_hours": 24,
      "pip": null,
-     "result_r": null,
-     "closed_epoch": null,
-     "closed_at": null
+     "result_r": -1.0,
+     "closed_epoch": 1797495300,
+     "closed_at": "2026-12-17T08:15:00+00:00",
+     "status_label": "Stop loss touché"
     },
     "partial": {
      "direction": -1,
      "created_epoch": 1797494510,
-     "status": "actif",
+     "status": "sl",
      "sl": 1.0686605449819013,
      "tp1": 1.0666201418698267,
      "tp2": 1.065578365054296,
@@ -2407,14 +2411,15 @@
      "exit": "partial",
      "max_hours": 24,
      "pip": null,
-     "result_r": null,
-     "closed_epoch": null,
-     "closed_at": null
+     "result_r": -1.0,
+     "closed_epoch": 1797495300,
+     "closed_at": "2026-12-17T08:15:00+00:00",
+     "status_label": "Stop loss touché"
     },
     "tp1": {
      "direction": -1,
      "created_epoch": 1797494510,
-     "status": "actif",
+     "status": "sl",
      "sl": 1.0686605449819013,
      "tp1": 1.0666201418698267,
      "tp2": 1.065578365054296,
@@ -2425,9 +2430,10 @@
      "exit": "tp1",
      "max_hours": 24,
      "pip": null,
-     "result_r": null,
-     "closed_epoch": null,
-     "closed_at": null
+     "result_r": -1.0,
+     "closed_epoch": 1797495300,
+     "closed_at": "2026-12-17T08:15:00+00:00",
+     "status_label": "Stop loss touché"
     }
    }
   }
