@@ -11,7 +11,7 @@ from .config import (
     CHART_CANDLES, COMPONENT_WEIGHTS, DIRECTION_THRESHOLD, DISCLAIMER,
     ALL_MARKETS, MARKETS, STRATEGY, TF_WEIGHTS, TIMEFRAMES,
 )
-from .market_data import DerivMarketData
+from .market_data import DerivMarketData, DerivUnavailable
 
 # Pivots plus larges sur les grandes unités de temps (moins de bruit).
 SWING_WIDTH = {"D1": 2, "H4": 3, "H1": 3, "M15": 3, "M5": 3}
@@ -136,6 +136,7 @@ def analyze_timeframe(tf, df, granularity, decimals, now):
         "ema20": rnd(v20), "ema50": rnd(v50), "ema200": rnd(v200),
         "ema200_reliable": ema200_reliable,
         "rsi14": None if r is None else round(r, 1),
+        "rsi14_prev": None if pd.isna(rsi.iloc[-2]) else round(float(rsi.iloc[-2]), 1),
         "macd_hist": rnd(h_now),
         "macd": "Haussier" if h_now > 0 else "Baissier",
         "atr14": rnd(a),
@@ -502,6 +503,44 @@ def build_breakout_plan(tfs, levels, price, decimals):
     }
 
 
+def build_rsi_plan(tfs, levels, price, decimals):
+    """RSI : sortie d'une zone extrême sur la dernière bougie clôturée de `rsi_tf`.
+
+    Stop au-delà de l'extrême des 6 dernières bougies, au moins sl_atr_min ATR."""
+    p = STRATEGY
+    t = tfs[p["rsi_tf"]]
+    now_, prev, atr = t["rsi14"], t.get("rsi14_prev"), t["atr14"] or 0
+    low, high = p["rsi_low"], 100 - p["rsi_low"]
+    if now_ is None or prev is None or not atr:
+        return None
+    if prev <= low < now_:
+        d, lvl = 1, low
+    elif prev >= high > now_:
+        d, lvl = -1, high
+    else:
+        return None
+    if p["rsi_min_h4"] is not None and tfs["H4"]["score"] * d < p["rsi_min_h4"]:
+        return None
+    bull = d > 0
+    r = lambda x: round(x, decimals)
+    stop = (min(c["low"] for c in t["recent"]) - 0.2 * atr if bull
+            else max(c["high"] for c in t["recent"]) + 0.2 * atr)
+    if (price - stop) * d < p["sl_atr_min"] * atr:
+        stop = price - d * p["sl_atr_min"] * atr
+    risk = abs(price - stop)
+    tp1, tp2 = _targets(levels, bull, price, risk, p["rsi_tp1_rr"], p["rsi_tp2_rr"])
+    last = t["recent"][-1]
+    return {
+        "kind": "rsi", "direction": d, "candle_epoch": last["epoch"],
+        "action": "RSI : achat en sortie de survente" if bull else "RSI : vente en sortie de surachat",
+        "zone": [r(last["low"]), r(last["high"])], "zone_source": f"bougie {p['rsi_tf']} du signal RSI",
+        "trigger": f"RSI {p['rsi_tf']} repassé {'au-dessus' if bull else 'en dessous'} de {lvl} ({prev} → {now_})",
+        "stop": r(stop), "tp1": r(tp1), "tp2": r(tp2),
+        "rr_tp1": round(abs(tp1 - price) / risk, 1), "rr_tp2": round(abs(tp2 - price) / risk, 1),
+        "timing": "Entrée dans les 30 minutes qui suivent la clôture de la bougie.",
+    }
+
+
 def explain(tfs, direction, global_score):
     """Phrase de synthèse + liste des raisons, en français."""
     order = list(TIMEFRAMES)
@@ -641,6 +680,8 @@ def analyze_frames(key, frames, decimals, now, market_open=True, cache=None, cha
         setups.append(build_breakout_plan(tfs, levels, price, decimals))
     if STRATEGY.get("scalp_enabled") and key in (STRATEGY.get("scalp_markets") or [key]):
         setups.append(build_scalp_plan(tfs, levels, price, decimals))
+    if STRATEGY.get("rsi_enabled"):
+        setups.append(build_rsi_plan(tfs, levels, price, decimals))
     setups = [s for s in setups if s]
 
     fvg_up = nearest_fvg(tfs, "haussier", price)
@@ -692,6 +733,7 @@ def build_report():
     now = int(time.time())
     resolved = api.resolve_markets(MARKETS)
     markets = {}
+    outages = 0
     for key, info in resolved.items():
         if "error" in info:
             markets[key] = {"key": key, "label": MARKETS[key]["label"], "error": info["error"]}
@@ -700,9 +742,12 @@ def build_report():
             markets[key] = analyze_market(api, key, info, now)
         except Exception as exc:  # un marché en échec ne bloque pas les autres
             print(f"[Analyse] {key} : échec : {type(exc).__name__}: {exc}")
+            outages += isinstance(exc, DerivUnavailable)
             markets[key] = {"key": key, "label": MARKETS[key]["label"], "error": str(exc)}
     if all("error" in m for m in markets.values()):
-        raise RuntimeError("Aucun marché n'a pu être analysé.")
+        # Panne de Deriv seulement si elle explique tous les échecs : un bug reste une erreur.
+        error = DerivUnavailable if outages == len(markets) else RuntimeError
+        raise error("Aucun marché n'a pu être analysé.")
     return {
         "version": 2,
         "created_at": now_dt.isoformat(),

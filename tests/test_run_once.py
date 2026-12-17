@@ -1,7 +1,11 @@
 """Reprise de l'analyse quand Deriv ne répond pas."""
+import json
+from datetime import datetime, timezone
+
 import pytest
 
 from app import run_once
+from app.market_data import DerivUnavailable
 
 
 @pytest.fixture
@@ -48,3 +52,36 @@ def test_no_retry_beyond_budget(monkeypatch, clock):
     with pytest.raises(RuntimeError):
         run_once.build_report_with_retry()
     assert len(calls) == 1
+
+
+def _outage(monkeypatch, tmp_path, clock, age, error):
+    """Analyse impossible, dernière analyse publiée il y a `age` secondes."""
+    clock["now"] = 1_800_000_000.0
+    monkeypatch.setattr(run_once, "OUT", tmp_path)
+    monkeypatch.setattr(run_once, "LATEST", tmp_path / "latest.json")
+    created = datetime.fromtimestamp(clock["now"] - age, timezone.utc).isoformat()
+    (tmp_path / "latest.json").write_text(json.dumps({"created_at": created}))
+    monkeypatch.setenv("GITHUB_OUTPUT", str(tmp_path / "out"))
+
+    def build():
+        raise error
+
+    monkeypatch.setattr(run_once, "build_report", build)
+
+
+def test_short_deriv_outage_skips_the_run(monkeypatch, tmp_path, clock):
+    _outage(monkeypatch, tmp_path, clock, 15 * 60, DerivUnavailable("The request timed out."))
+    run_once.main()
+    assert (tmp_path / "out").read_text() == "analyzed=false\n"
+
+
+def test_long_deriv_outage_fails(monkeypatch, tmp_path, clock):
+    _outage(monkeypatch, tmp_path, clock, 3 * 3600, DerivUnavailable("The request timed out."))
+    with pytest.raises(DerivUnavailable):
+        run_once.main()
+
+
+def test_bug_is_never_reported_as_an_outage(monkeypatch, tmp_path, clock):
+    _outage(monkeypatch, tmp_path, clock, 15 * 60, RuntimeError("Aucun marché n'a pu être analysé."))
+    with pytest.raises(RuntimeError):
+        run_once.main()

@@ -93,6 +93,10 @@ git pull --rebase origin main
 git push origin main
 ```
 
+### Quand une exécution est rouge
+- **Deriv en panne** : le bot réessaie pendant quelques minutes, puis saute le passage. L'exécution reste verte, avec un avertissement jaune « Deriv est en panne, passage sauté » ; aucune donnée n'est publiée, aucun message n'est envoyé, et le suivi des signaux ouverts est rattrapé au passage suivant. Elle ne devient rouge que si aucune analyse n'a réussi depuis plus de 2 h (`OUTAGE_TOLERANCE` dans `app/run_once.py`) ou si l'erreur ne vient pas de Deriv.
+- **Déploiement du dashboard** : GitHub met parfois quelques secondes à rendre visible le fichier à publier (« No artifacts named github-pages »). Le CI/CD attend alors 30 s et réessaie une fois. Le nom du fichier change à chaque tentative, donc **Re-run jobs** fonctionne.
+
 Lancer les tests en local :
 
 ```bash
@@ -208,6 +212,21 @@ Les règles des signaux sont regroupées dans `STRATEGY` (`app/config.py`) et le
 Ce résultat invite aussi à la prudence sur l'or et l'EUR/USD : les règles ont été choisies sur ces deux marchés, et elles ne gagnent pas ailleurs. Le suivi des signaux en direct dira si leur avantage est réel.
 
 **Stratégie range testée (décembre 2026, 180 jours)** : vendre sur une bougie de rejet en haut du range des 48 dernières bougies H1, acheter en bas, quand l'ADX H1 est sous 20 et l'ADX H4 sous 25. Résultats : or −10,0 R (16 trades, 12 % gagnants), EUR/USD −8,3 R, GBP/USD −2,1 R, AUD/USD −5,6 R, GBP/JPY −4,0 R, USD/JPY +6,7 R, EUR/JPY +29,8 R (presque entièrement sur la seconde moitié). Perdante sur la plupart des marchés : elle reste désactivée (`range_enabled` dans `STRATEGY`). Sur ces marchés, les bords de range cassent plus souvent qu'ils ne rejettent.
+
+### Stratégie RSI (17/12/2026, 240 jours, or + EUR/USD)
+Achat quand le RSI 14 repasse au-dessus du niveau bas à la clôture d'une bougie, vente quand il repasse sous le niveau haut. Stop au-delà de l'extrême des 6 dernières bougies, TP1 ≥ 2 R, TP2 à 3 R. « H4 aligné » : seulement dans le sens du H4. Les 6 versions ont été fixées avant de voir les résultats.
+
+| Version | RSI seul : trades | RSI seul : total (1re / 2e moitié) | Avec le bot actuel : total | Pire baisse avec le bot |
+|---|---|---|---|---|
+| Bot actuel, sans RSI | – | – | +27,7 R | 13,4 R |
+| H1 30/70 | 157 | +1,0 R (−1,2 / +2,1) | +31,3 R | 9,4 R |
+| H1 30/70, H4 aligné | 14 | +1,2 R (+0,3 / +1,0) | +33,5 R | 11,7 R |
+| H1 40/60, H4 aligné | 75 | +22,4 R (+9,1 / +13,2) | +29,7 R | 12,8 R |
+| M15 30/70 | 341 | −5,9 R (−15,9 / +9,9) | +7,0 R | 34,1 R |
+| M15 30/70, H4 aligné | 117 | +10,3 R (−3,5 / +13,8) | +35,7 R | 19,4 R |
+| M15 40/60, H4 aligné | 300 | +1,5 R (−2,1 / +3,5) | +41,3 R | 28,7 R |
+
+La seule version nettement gagnante seule sur les deux moitiés (H1 40/60, H4 aligné) a été rejouée sans changement sur 5 paires qui n'avaient pas servi à la choisir : GBP/USD +14,9 R, USD/CHF +2,3 R, USD/JPY −2,1 R, USD/CAD −7,8 R, AUD/USD −10,8 R, soit **−3,4 R sur 178 trades**. Son avantage n'est pas confirmé. Parmi les trades qui tiennent dans un compte de 200 $ (tous sur l'EUR/USD), elle donne +15,0 R sur 48 trades avec le bot, contre +16,2 R sur 39 sans elle. Le setup reste désactivé (`rsi_enabled` dans `STRATEGY`).
 
 ### Durée des trades et sortie (08/12/2026, 180 jours, or + EUR/USD)
 Près de la moitié des trades se terminent par la fermeture automatique après 72 h, et ce sont eux qui font l'essentiel du gain. Pour vérifier que ce n'est pas un effet du délai choisi, la durée (`max_hours` dans `STRATEGY`) et le mode de sortie ont été testés :

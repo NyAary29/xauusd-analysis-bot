@@ -16,6 +16,7 @@ from . import shadow
 from . import signals as sig
 from .analysis import build_report
 from .config import HISTORY_SIZE
+from .market_data import DerivUnavailable
 from .telegram import format_event, format_report, format_signal, photo, send_texts
 
 OUT = Path("docs/data")
@@ -27,6 +28,10 @@ REPORT_EVERY_MIN = 55
 # complète, sans nouvel essai au-delà du budget (le job GitHub est coupé à 12 min).
 RETRY_WAITS = (30, 60)
 RETRY_BUDGET = 240
+# Deriv toujours en panne après ces essais : le passage est sauté (avertissement, job vert),
+# le suivant reprend 15 min plus tard. Au-delà de ce délai sans analyse réussie, le job
+# échoue (rouge) : ce n'est plus une panne passagère.
+OUTAGE_TOLERANCE = 2 * 3600
 
 
 def read_json(path, default):
@@ -90,9 +95,34 @@ def build_report_with_retry():
             time.sleep(wait)
 
 
+def outage_is_tolerated(now):
+    """Vrai si la dernière analyse publiée date de moins de OUTAGE_TOLERANCE."""
+    try:
+        last = datetime.fromisoformat(read_json(LATEST, {})["created_at"]).timestamp()
+    except (KeyError, TypeError, ValueError):
+        return False
+    return now - last < OUTAGE_TOLERANCE
+
+
+def set_output(name, value):
+    """Sortie d'étape GitHub Actions (sans effet en local)."""
+    path = os.getenv("GITHUB_OUTPUT")
+    if path:
+        with open(path, "a", encoding="utf-8") as f:
+            f.write(f"{name}={value}\n")
+
+
 def main():
     OUT.mkdir(parents=True, exist_ok=True)
-    report, now = build_report_with_retry()
+    try:
+        report, now = build_report_with_retry()
+    except DerivUnavailable as exc:
+        if not outage_is_tolerated(time.time()):
+            raise
+        print(f"::warning::Deriv est en panne, passage sauté sans nouvelle analyse. {exc}")
+        set_output("analyzed", "false")
+        return
+    set_output("analyzed", "true")
 
     events = news.fetch_events()
     for key, m in report["markets"].items():

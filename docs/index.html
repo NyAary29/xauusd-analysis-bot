@@ -208,7 +208,7 @@ function renderSignals() {
   $('sig-open').innerHTML = open.length ? open.map(s => `
     <div class="card sigcard signal-live">
       <div class="row" style="display:flex;justify-content:space-between;gap:8px">
-        <strong class="${s.direction > 0 ? 'bull' : 'bear'}">${s.direction > 0 ? '▲' : '▼'} ${esc(s.side)} ${esc(s.market)}${s.kind === 'range' ? ' <span class="muted small">↔️ range</span>' : ''}</strong>
+        <strong class="${s.direction > 0 ? 'bull' : 'bear'}">${s.direction > 0 ? '▲' : '▼'} ${esc(s.side)} ${esc(s.market)}${s.kind === 'range' ? ' <span class="muted small">↔️ range</span>' : s.kind === 'rsi' ? ' <span class="muted small">📉 RSI</span>' : ''}</strong>
         <span class="pill">${esc(s.status_label)}</span></div>
       <div class="muted small">Émis le ${esc(fmtTime(s.created_at))} · valable jusqu'à ${esc(fmtTime(s.valid_until))}</div>
       <dl>

@@ -63,6 +63,13 @@ VARIANTS = {
     "petits gains or : SL 5 $, TP 3 $": {"scalp_enabled": True, "scalp_markets": ["XAUUSD"], "scalp_fixed_sl": 5, "scalp_fixed_tp": 3, "scalp_min_rr": 0.5, "exit": "tp1", "scalp_max_hours": 4},
     "petits gains or : SL 3 $, TP 5 $": {"scalp_enabled": True, "scalp_markets": ["XAUUSD"], "scalp_fixed_sl": 3, "scalp_fixed_tp": 5, "scalp_min_rr": 0.5, "exit": "tp1", "scalp_max_hours": 4},
     "petits gains or : SL 10 $, TP 5 $": {"scalp_enabled": True, "scalp_markets": ["XAUUSD"], "scalp_fixed_sl": 10, "scalp_fixed_tp": 5, "scalp_min_rr": 0.5, "exit": "tp1", "scalp_max_hours": 4},
+    # RSI (17/12/2026) : versions fixées avant de voir les résultats.
+    "+ RSI H1 30/70": {"rsi_enabled": True},
+    "+ RSI H1 30/70 (H4 aligné)": {"rsi_enabled": True, "rsi_min_h4": 15},
+    "+ RSI H1 40/60 (H4 aligné)": {"rsi_enabled": True, "rsi_low": 40, "rsi_min_h4": 15},
+    "+ RSI M15 30/70": {"rsi_enabled": True, "rsi_tf": "M15"},
+    "+ RSI M15 30/70 (H4 aligné)": {"rsi_enabled": True, "rsi_tf": "M15", "rsi_min_h4": 15},
+    "+ RSI M15 40/60 (H4 aligné)": {"rsi_enabled": True, "rsi_tf": "M15", "rsi_low": 40, "rsi_min_h4": 15},
     "anciennes règles (v1)": {"confirmation": "candle", "min_rr": 1.2, "tp1_rr_min": 1.5},
 }
 

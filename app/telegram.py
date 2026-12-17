@@ -143,7 +143,7 @@ ORDER_TYPES = {
     ("stop", -1): ("Sell Stop", "ordre en attente : vente si le prix descend jusqu'au prix indiqué"),
 }
 KIND_TEXT = {"range": "↔️ range", "retournement": "🔄 retournement",
-             "scalp": "⚡ scalping", "cassure": "💥 cassure"}
+             "scalp": "⚡ scalping", "cassure": "💥 cassure", "rsi": "📉 RSI"}
 
 
 def _money(s, key, sign):
