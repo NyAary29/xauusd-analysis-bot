@@ -93,7 +93,7 @@
   }
  },
  "duplicates_skipped": 6,
- "runs": 1183,
+ "runs": 1184,
  "setups": [
   {
    "id": "XAUUSD-trend-1796893293",
@@ -2503,14 +2503,14 @@
     "news_near": null
    },
    "max_hours": 24,
-   "status": "actif",
-   "result_r": null,
-   "closed_at": null,
+   "status": "tp2",
+   "result_r": 1.55,
+   "closed_at": "2026-12-21T08:05:00+00:00",
    "outcomes": {
     "tp2": {
      "direction": -1,
      "created_epoch": 1797839213,
-     "status": "actif",
+     "status": "tp2",
      "sl": 1.06869857766342,
      "tp1": 1.0673101244471235,
      "tp2": 1.066969743363842,
@@ -2521,14 +2521,17 @@
      "exit": "tp2",
      "max_hours": 24,
      "pip": null,
-     "result_r": null,
-     "closed_epoch": null,
-     "closed_at": null
+     "result_r": 1.55,
+     "closed_epoch": 1797840300,
+     "closed_at": "2026-12-21T08:05:00+00:00",
+     "status_label": "TP2 atteint",
+     "stop_current": 1.06802,
+     "tp1_epoch": 1797840000
     },
     "partial": {
      "direction": -1,
      "created_epoch": 1797839213,
-     "status": "actif",
+     "status": "tp2",
      "sl": 1.06869857766342,
      "tp1": 1.0673101244471235,
      "tp2": 1.066969743363842,
@@ -2539,14 +2542,17 @@
      "exit": "partial",
      "max_hours": 24,
      "pip": null,
-     "result_r": null,
-     "closed_epoch": null,
-     "closed_at": null
+     "result_r": 1.3,
+     "closed_epoch": 1797840300,
+     "closed_at": "2026-12-21T08:05:00+00:00",
+     "status_label": "TP2 atteint",
+     "stop_current": 1.06802,
+     "tp1_epoch": 1797840000
     },
     "tp1": {
      "direction": -1,
      "created_epoch": 1797839213,
-     "status": "actif",
+     "status": "tp1_full",
      "sl": 1.06869857766342,
      "tp1": 1.0673101244471235,
      "tp2": 1.066969743363842,
@@ -2557,9 +2563,10 @@
      "exit": "tp1",
      "max_hours": 24,
      "pip": null,
-     "result_r": null,
-     "closed_epoch": null,
-     "closed_at": null
+     "result_r": 1.05,
+     "closed_epoch": 1797840000,
+     "closed_at": "2026-12-21T08:00:00+00:00",
+     "status_label": "TP1 atteint · position fermée"
     }
    }
   }
