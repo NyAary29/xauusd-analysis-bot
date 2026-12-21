@@ -93,7 +93,7 @@
   }
  },
  "duplicates_skipped": 6,
- "runs": 1208,
+ "runs": 1209,
  "setups": [
   {
    "id": "XAUUSD-trend-1796893293",
@@ -2567,6 +2567,132 @@
      "closed_epoch": 1797840000,
      "closed_at": "2026-12-21T08:00:00+00:00",
      "status_label": "TP1 atteint · position fermée"
+    }
+   }
+  },
+  {
+   "id": "XAUUSD-breakout-1797863494",
+   "market": "XAUUSD",
+   "session": "overlap",
+   "engine": "breakout",
+   "type": "Breakout / Retest",
+   "side": "SELL",
+   "direction": -1,
+   "created_epoch": 1797863494,
+   "created_at": "2026-12-21T14:31:34+00:00",
+   "price_at_signal": 3625.6,
+   "entry": 3625.15,
+   "sl": 3631.5981688200095,
+   "tp1": 3614.971244850943,
+   "tp2": 3607.605493539971,
+   "rr1": 1.58,
+   "rr2": 2.72,
+   "tp1_target": "creux M15",
+   "tp2_target": "3 R",
+   "zone": [
+    3626.4995779499764,
+    3629.640422050024
+   ],
+   "score": 82,
+   "score_detail": {
+    "structure": 20,
+    "liquidity": 7,
+    "displacement": 10,
+    "order_block": 10,
+    "fvg": 10,
+    "premium_discount": 0,
+    "price_action": 10,
+    "mtf": 5,
+    "session": 10
+   },
+   "min_score": 60,
+   "confirmations": [
+    "Cassure baissière de PDL (3628.1) en clôture M15",
+    "Bougie d'impulsion (displacement)",
+    "Retest du niveau 3626.5 – 3629.6",
+    "H4 aligné",
+    "englobante baissière M5"
+   ],
+   "justification": "Le prix a clôturé au-delà de PDL (3628.1) avec une bougie d'impulsion, puis est revenu tester le niveau cassé sans le réintégrer. Confirmation M5 : englobante baissière M5. Ancienne support devenu résistance.",
+   "invalidation": "Clôture M15 au-dessus de 3631.6 (au-delà de l'invalidation structurelle 3631)",
+   "risk_at_min_lot_usd": 6.45,
+   "risk_at_min_lot_pct": 3.2,
+   "capital_needed_2pct": 322.0,
+   "tradable_20usd": false,
+   "spread_estimate": 0.35,
+   "slippage_estimate": 0.1,
+   "conditions": {
+    "atr_m15": 6.281688200095716,
+    "atr_h1": 13.807705010352564,
+    "structure": {
+     "D1": "▼",
+     "H4": "▼",
+     "H1": "▼",
+     "M15": "▼",
+     "M5": "▼"
+    },
+    "old_bot_bias": "Baissier fort",
+    "old_bot_score": -69,
+    "news_near": null
+   },
+   "max_hours": 24,
+   "status": "actif",
+   "result_r": null,
+   "closed_at": null,
+   "outcomes": {
+    "tp2": {
+     "direction": -1,
+     "created_epoch": 1797863494,
+     "status": "actif",
+     "sl": 3631.5981688200095,
+     "tp1": 3614.971244850943,
+     "tp2": 3607.605493539971,
+     "entry": 3625.15,
+     "risk": 6.448168820009414,
+     "rr1": 1.578549729881628,
+     "rr2": 2.7208509810702126,
+     "exit": "tp2",
+     "max_hours": 24,
+     "pip": null,
+     "result_r": null,
+     "closed_epoch": null,
+     "closed_at": null
+    },
+    "partial": {
+     "direction": -1,
+     "created_epoch": 1797863494,
+     "status": "actif",
+     "sl": 3631.5981688200095,
+     "tp1": 3614.971244850943,
+     "tp2": 3607.605493539971,
+     "entry": 3625.15,
+     "risk": 6.448168820009414,
+     "rr1": 1.578549729881628,
+     "rr2": 2.7208509810702126,
+     "exit": "partial",
+     "max_hours": 24,
+     "pip": null,
+     "result_r": null,
+     "closed_epoch": null,
+     "closed_at": null
+    },
+    "tp1": {
+     "direction": -1,
+     "created_epoch": 1797863494,
+     "status": "actif",
+     "sl": 3631.5981688200095,
+     "tp1": 3614.971244850943,
+     "tp2": 3607.605493539971,
+     "entry": 3625.15,
+     "risk": 6.448168820009414,
+     "rr1": 1.578549729881628,
+     "rr2": 2.7208509810702126,
+     "exit": "tp1",
+     "max_hours": 24,
+     "pip": null,
+     "result_r": null,
+     "closed_epoch": null,
+     "closed_at": null
     }
    }
   }
